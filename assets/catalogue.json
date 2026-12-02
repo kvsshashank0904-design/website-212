@@ -1,0 +1,586 @@
+[
+  {
+    "file": "brand/bks-kitchen-logo.png",
+    "source": "Logo new Final Png.png",
+    "bytes": 687483,
+    "kind": "brand",
+    "note": "Primary logo (transparent PNG, 3000×3000)"
+  },
+  {
+    "file": "brand/visiting-card-bks-kitchen.jpg",
+    "source": "Visiting Card/Visiting Card 1.jpg",
+    "bytes": 1312286,
+    "kind": "reference",
+    "note": "BK's Kitchen card — Basavaraj Dhavaleshwar, 9738118234 / 8904434195"
+  },
+  {
+    "file": "brand/visiting-card-bks-hotel.jpg",
+    "source": "Visiting Card/Visiting Card 2.jpg",
+    "bytes": 1395847,
+    "kind": "reference",
+    "note": "BK's Hotel card — Shivakumar Dhavaleshwar, 8970095848, PG/mess amenities"
+  },
+  {
+    "file": "brand/pg-mess-pamphlet.jpg",
+    "source": "PG Pamphlets copy.jpg",
+    "bytes": 5347154,
+    "kind": "reference",
+    "note": "PG for boys & girls + students mess, facilities list"
+  },
+  {
+    "file": "brand/home-delivery-banner.jpg",
+    "source": "Mesh 1 copy 2 copy.jpg",
+    "bytes": 11320517,
+    "kind": "reference",
+    "note": "Home delivery banner"
+  },
+  {
+    "file": "brand/menu-cover-mission.jpg",
+    "source": "Menu New/Final/Pad 1.jpg",
+    "bytes": 2461119,
+    "kind": "reference",
+    "note": "Menu cover with mission statement"
+  },
+  {
+    "file": "brand/thank-you-card.jpg",
+    "source": "Menu New/Final/Pad 2.jpg",
+    "bytes": 3080755,
+    "kind": "reference",
+    "note": "Thank-you card: Google rating QR, Instagram @bk_kitchen_dharwad"
+  },
+  {
+    "file": "brand/fssai-certificate.jpg",
+    "source": "FSSAI copy.jpg",
+    "bytes": 2022901,
+    "kind": "private",
+    "note": "FSSAI reg. 21226200000056 — contains a personal photo; do NOT publish the image"
+  },
+  {
+    "file": "mess/coupon-rules.jpg",
+    "source": "COUPON/Back.jpg",
+    "bytes": 1239043,
+    "kind": "reference",
+    "note": "Mess coupon rules + timings (Kannada)"
+  },
+  {
+    "file": "mess/coupon-front.jpg",
+    "source": "COUPON/Front.jpg",
+    "bytes": 831800,
+    "kind": "reference"
+  },
+  {
+    "file": "mess/coupon-tiffin.jpg",
+    "source": "COUPON/Tiffin 30.jpg",
+    "bytes": 566058,
+    "kind": "reference"
+  },
+  {
+    "file": "mess/coupon-meal.jpg",
+    "source": "COUPON/Uta 56.jpg",
+    "bytes": 442591,
+    "kind": "reference"
+  },
+  {
+    "file": "brand/sticker-thank-you.jpg",
+    "source": "COUPON/Sticker.jpg",
+    "bytes": 365527,
+    "kind": "reference"
+  },
+  {
+    "file": "people/chef-basavaraj-poster.jpg",
+    "source": "24x36 Vinyl Final.jpg",
+    "bytes": 12643826,
+    "kind": "reference",
+    "note": "'Respect the chef' poster — Er. Basavaraj"
+  },
+  {
+    "file": "menu-pages/page-001.jpg",
+    "source": "Menu New/Final/Page_001.jpg",
+    "bytes": 3748944,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-002.jpg",
+    "source": "Menu New/Final/Page_002.jpg",
+    "bytes": 2993875,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-003.jpg",
+    "source": "Menu New/Final/Page_003.jpg",
+    "bytes": 3446331,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-004.jpg",
+    "source": "Menu New/Final/Page_004.jpg",
+    "bytes": 3204223,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-005.jpg",
+    "source": "Menu New/Final/Page_005.jpg",
+    "bytes": 2942857,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-006.jpg",
+    "source": "Menu New/Final/Page_006.jpg",
+    "bytes": 3293493,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-007.jpg",
+    "source": "Menu New/Final/Page_007.jpg",
+    "bytes": 3530613,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-008.jpg",
+    "source": "Menu New/Final/Page_008.jpg",
+    "bytes": 3630710,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-009.jpg",
+    "source": "Menu New/Final/Page_009.jpg",
+    "bytes": 1359871,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-010.jpg",
+    "source": "Menu New/Final/Page_010.jpg",
+    "bytes": 3328283,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-011.jpg",
+    "source": "Menu New/Final/Page_011.jpg",
+    "bytes": 3447451,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-012.jpg",
+    "source": "Menu New/Final/Page_012.jpg",
+    "bytes": 3014969,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-013.jpg",
+    "source": "Menu New/Final/Page_013.jpg",
+    "bytes": 1662503,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-014.jpg",
+    "source": "Menu New/Final/Page_014.jpg",
+    "bytes": 3090938,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-015.jpg",
+    "source": "Menu New/Final/Page_015.jpg",
+    "bytes": 3302445,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-016.jpg",
+    "source": "Menu New/Final/Page_016.jpg",
+    "bytes": 2979852,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-017.jpg",
+    "source": "Menu New/Final/Page_017.jpg",
+    "bytes": 1434311,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/page-018.jpg",
+    "source": "Menu New/Final/Page_018.jpg",
+    "bytes": 1140369,
+    "kind": "menu-page"
+  },
+  {
+    "file": "menu-pages/old-board-menu.jpg",
+    "source": "BK,S Menu copy.jpg",
+    "bytes": 8572717,
+    "kind": "menu-page",
+    "note": "OLDER price board — superseded by menu-pages/page-*"
+  },
+  {
+    "file": "menu-pages/old-board-menu-veg.jpg",
+    "source": "BK,S Menu Veg copy.jpg",
+    "bytes": 8931879,
+    "kind": "menu-page",
+    "note": "OLDER price board — superseded"
+  },
+  {
+    "file": "dishes/veg-donne-biryani.jpg",
+    "source": "Foods/Biriyani.jpeg",
+    "bytes": 72907,
+    "kind": "dish",
+    "dish": "veg-donne-biryani"
+  },
+  {
+    "file": "dishes/egg-donne-biryani.jpg",
+    "source": "Foods/Donne egg briyani.jpg",
+    "bytes": 43697,
+    "kind": "dish",
+    "dish": "egg-donne-biryani"
+  },
+  {
+    "file": "dishes/egg-biryani-pot.jpg",
+    "source": "Foods/Egg Biryani.jpg",
+    "bytes": 81580,
+    "kind": "dish",
+    "dish": "category:bks-special-biryani"
+  },
+  {
+    "file": "dishes/egg-curry.jpg",
+    "source": "Foods/Egg Curry.jpg",
+    "bytes": 86480,
+    "kind": "dish",
+    "dish": "egg-curry"
+  },
+  {
+    "file": "dishes/finger-chips.jpg",
+    "source": "Foods/French Fries.jpeg",
+    "bytes": 112935,
+    "kind": "dish",
+    "dish": "finger-chips"
+  },
+  {
+    "file": "dishes/egg-fried-rice.jpg",
+    "source": "Foods/Half Boiled.jpeg",
+    "bytes": 117788,
+    "kind": "dish",
+    "dish": "egg-fried-rice"
+  },
+  {
+    "file": "dishes/veg-noodles.jpg",
+    "source": "Foods/Hibachi Noodles_ Your Guide To Delicious Campfire Cooking.jpg",
+    "bytes": 79412,
+    "kind": "dish",
+    "dish": "veg-noodles"
+  },
+  {
+    "file": "dishes/veg-momos-steam.jpg",
+    "source": "Foods/Momos.jpeg",
+    "bytes": 128753,
+    "kind": "dish",
+    "dish": "veg-momos-steam"
+  },
+  {
+    "file": "dishes/special-c-momos.jpg",
+    "source": "Foods/Momos1.jpeg",
+    "bytes": 99085,
+    "kind": "dish",
+    "dish": "special-c-momos"
+  },
+  {
+    "file": "dishes/egg-omlet.jpg",
+    "source": "Foods/Omlet.jpg",
+    "bytes": 303872,
+    "kind": "dish",
+    "dish": "egg-omelette"
+  },
+  {
+    "file": "dishes/girmit.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.23 PM.jpg",
+    "bytes": 435936,
+    "kind": "dish",
+    "dish": "bk-spl-girimit"
+  },
+  {
+    "file": "dishes/schezwan-noodles.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.23 PM (1).jpg",
+    "bytes": 178061,
+    "kind": "dish",
+    "dish": "schezwan-noodles"
+  },
+  {
+    "file": "dishes/onion-pakoda.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.23 PM (2).jpg",
+    "bytes": 159886,
+    "kind": "dish",
+    "dish": "onion-pakoda"
+  },
+  {
+    "file": "dishes/hong-kong-noodles.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.23 PM (3).jpg",
+    "bytes": 128556,
+    "kind": "dish",
+    "dish": "hong-kong-noodles"
+  },
+  {
+    "file": "dishes/vada-pav-2.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM.jpg",
+    "bytes": 140040,
+    "kind": "gallery"
+  },
+  {
+    "file": "dishes/tatte-idli.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM (1).jpg",
+    "bytes": 111758,
+    "kind": "dish",
+    "dish": "tatte-idli"
+  },
+  {
+    "file": "dishes/idli.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM (2).jpg",
+    "bytes": 115513,
+    "kind": "dish",
+    "dish": "idli"
+  },
+  {
+    "file": "dishes/ginger-tea.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM (3).jpg",
+    "bytes": 337015,
+    "kind": "dish",
+    "dish": "special-ginger-tea"
+  },
+  {
+    "file": "dishes/masala-dosa.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM (5).jpg",
+    "bytes": 373976,
+    "kind": "dish",
+    "dish": "masala-dosa"
+  },
+  {
+    "file": "dishes/uttappa.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.24 PM (8).jpg",
+    "bytes": 368263,
+    "kind": "dish",
+    "dish": "uttappa-onion-dosa"
+  },
+  {
+    "file": "dishes/pulao.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.25 PM.jpg",
+    "bytes": 140171,
+    "kind": "dish",
+    "dish": "pulao"
+  },
+  {
+    "file": "dishes/pav-bhaji-2.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.25 PM (10).jpg",
+    "bytes": 97674,
+    "kind": "gallery"
+  },
+  {
+    "file": "dishes/kanda-bajji.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.25 PM (9).jpg",
+    "bytes": 47576,
+    "kind": "dish",
+    "dish": "kanda-bajji"
+  },
+  {
+    "file": "dishes/veg-rolls.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.53.26 PM.jpg",
+    "bytes": 65614,
+    "kind": "dish",
+    "dish": "veg-rolls"
+  },
+  {
+    "file": "dishes/veg-fried-rice.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.54.45 PM (1).jpg",
+    "bytes": 33852,
+    "kind": "dish",
+    "dish": "veg-fried-rice"
+  },
+  {
+    "file": "dishes/gobi-manchurian.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.54.45 PM (2).jpg",
+    "bytes": 57546,
+    "kind": "dish",
+    "dish": "gobi-manchurian"
+  },
+  {
+    "file": "dishes/mix-veg-noodles.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 3.54.45 PM (3).jpg",
+    "bytes": 21968,
+    "kind": "dish",
+    "dish": "mix-veg-noodles"
+  },
+  {
+    "file": "dishes/vada.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.02 PM.jpg",
+    "bytes": 161788,
+    "kind": "dish",
+    "dish": "vada"
+  },
+  {
+    "file": "dishes/vada-pav.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.02 PM (1).jpg",
+    "bytes": 118518,
+    "kind": "dish",
+    "dish": "bk-spl-vada-pav"
+  },
+  {
+    "file": "dishes/avalakki.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.03 PM.jpg",
+    "bytes": 113837,
+    "kind": "dish",
+    "dish": "avalakki-puha"
+  },
+  {
+    "file": "dishes/veg-maggie.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.03 PM (1).jpg",
+    "bytes": 187718,
+    "kind": "dish",
+    "dish": "veg-maggie"
+  },
+  {
+    "file": "dishes/paneer-cheese-momos-steam.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.03 PM (2).jpg",
+    "bytes": 148395,
+    "kind": "dish",
+    "dish": "paneer-cheese-momos-steam"
+  },
+  {
+    "file": "dishes/uppittu.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.04 PM.jpg",
+    "bytes": 142069,
+    "kind": "dish",
+    "dish": "uppittu"
+  },
+  {
+    "file": "dishes/benne-dosa.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.00.04 PM (1).jpg",
+    "bytes": 187498,
+    "kind": "dish",
+    "dish": "benne-dosa"
+  },
+  {
+    "file": "dishes/dal-fry.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.37 PM.jpg",
+    "bytes": 202279,
+    "kind": "dish",
+    "dish": "dal-fry"
+  },
+  {
+    "file": "dishes/veg-thali.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.37 PM (1).jpg",
+    "bytes": 150644,
+    "kind": "dish",
+    "dish": "veg-thali"
+  },
+  {
+    "file": "dishes/pav-bhaji.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.38 PM.jpg",
+    "bytes": 280438,
+    "kind": "dish",
+    "dish": "mumbai-spl-pav-bhaji"
+  },
+  {
+    "file": "dishes/veg-momos-fried.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.38 PM (1).jpg",
+    "bytes": 79357,
+    "kind": "dish",
+    "dish": "veg-momos-fried"
+  },
+  {
+    "file": "dishes/momos-chilli-splash.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.38 PM (2).jpg",
+    "bytes": 156930,
+    "kind": "gallery"
+  },
+  {
+    "file": "dishes/puri-chole.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.39 PM.jpg",
+    "bytes": 166753,
+    "kind": "gallery"
+  },
+  {
+    "file": "dishes/puri.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.39 PM (1).jpg",
+    "bytes": 182880,
+    "kind": "dish",
+    "dish": "puri"
+  },
+  {
+    "file": "dishes/mirchi-bajji.jpg",
+    "source": "BKs Hotel/WhatsApp Image 2026-01-23 at 4.08.40 PM.jpg",
+    "bytes": 258391,
+    "kind": "dish",
+    "dish": "mirchi-bajji"
+  },
+  {
+    "file": "premises/kitchen-dining.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.38 PM.jpeg",
+    "bytes": 148331,
+    "kind": "premises",
+    "gallery": "INTERIOR",
+    "caption": "BK's Kitchen dining room"
+  },
+  {
+    "file": "premises/kitchen-dining-2.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.39 PM.jpeg",
+    "bytes": 158544,
+    "kind": "premises",
+    "gallery": "INTERIOR",
+    "caption": "Warm yellow walls, wooden tables"
+  },
+  {
+    "file": "premises/kitchen-counter.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.38 PM (1).jpeg",
+    "bytes": 186711,
+    "kind": "premises",
+    "gallery": "INTERIOR",
+    "caption": "Billing counter"
+  },
+  {
+    "file": "premises/kitchen-exterior.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.39 PM (1).jpeg",
+    "bytes": 171964,
+    "kind": "premises",
+    "gallery": "EXTERIOR",
+    "caption": "BK's Kitchen entrance"
+  },
+  {
+    "file": "premises/hotel-corner.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.44 PM (1).jpeg",
+    "bytes": 188477,
+    "kind": "premises",
+    "gallery": "EXTERIOR",
+    "caption": "BK's Hotel corner"
+  },
+  {
+    "file": "premises/hotel-signboard.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.45 PM.jpeg",
+    "bytes": 248512,
+    "kind": "premises",
+    "gallery": "EXTERIOR",
+    "caption": "BK's Hotel signboard"
+  },
+  {
+    "file": "premises/hotel-store-front.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.45 PM (1).jpeg",
+    "bytes": 200441,
+    "kind": "premises",
+    "gallery": "EXTERIOR",
+    "caption": "Catering & mess counter"
+  },
+  {
+    "file": "premises/building.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.45 PM (2).jpeg",
+    "bytes": 158590,
+    "kind": "premises",
+    "gallery": "EXTERIOR",
+    "caption": "The building"
+  },
+  {
+    "file": "premises/hotel-entrance.jpg",
+    "source": "WhatsApp Image 2026-11-13 at 1.02.42 PM.jpeg",
+    "bytes": 176076,
+    "kind": "premises",
+    "gallery": "INTERIOR",
+    "caption": "BK's Hotel, inside"
+  },
+  {
+    "file": "people/chef-basavaraj-portrait.jpg",
+    "source": "24x36 Vinyl Final.jpg (cropped)",
+    "kind": "staff",
+    "derived": true
+  }
+]

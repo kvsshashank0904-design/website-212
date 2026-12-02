@@ -1,0 +1,819 @@
+// BK's Kitchen / BK's Hotel — restaurant, mess & PG management
+// Money is stored as Decimal(10,2) in Indian Rupees. Quantities as Decimal(12,3).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Users & auth ─────────────────────────────
+
+enum Role {
+  CUSTOMER
+  STAFF // can manage orders, bookings, attendance (no finance / settings)
+  ADMIN // owner: full access
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  phone        String?
+  address      String?
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sessions    Session[]
+  orders      Order[]          @relation("CustomerOrders")
+  bookings    Booking[]
+  auditLogs   AuditLog[]
+  workerLogs  WorkerLog[]
+  movements   InventoryMovement[]
+  expenses    Expense[]
+  statusEvents OrderStatusEvent[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique // sha256 of the cookie token; raw token never stored
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  key       String // "email:<email>" or "ip:<ip>"
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+// ───────────────────────────── Business settings ─────────────────────────────
+
+model BusinessSettings {
+  id              Int     @id @default(1)
+  brandName       String
+  legalName       String?
+  tagline         String?
+  heroHeadline    String?
+  heroSubtext     String?
+  aboutTitle      String?
+  aboutText       String?
+  mission         String?
+  foundedYear     Int?
+  phonePrimary    String?
+  phoneSecondary  String?
+  phoneTertiary   String?
+  whatsapp        String?
+  email           String?
+  addressLine     String?
+  city            String?
+  pincode         String?
+  mapsUrl         String?
+  mapsEmbedQuery  String?
+  instagramUrl    String?
+  facebookUrl     String?
+  youtubeUrl      String?
+  googleReviewUrl String?
+  googlePlaceId   String?
+  fssaiNumber     String?
+  gstin           String?
+  // [{day:0..6, open:"07:00", close:"23:00", closed:false}]
+  openingHours    Json?
+  hoursNote       String?
+  orderingEnabled Boolean @default(true)
+  deliveryNote    String?
+  bookingEnabled  Boolean @default(true)
+  promiseLine     String? // e.g. "No soda · No Ajinomoto · No artificial colour"
+  messIntro       String?
+  messTimings     String?
+  messRules       String?
+  pgIntro         String?
+  pgAmenities     String[] @default([])
+  // Payroll calculation rules (owner-configurable; results are suggestions only)
+  payrollMonthlyBasis  PayrollBasis @default(CALENDAR_DAYS)
+  payrollHalfDayFactor Decimal      @default(0.5) @db.Decimal(3, 2)
+  payrollPaidLeave     Boolean      @default(false)
+  payrollHolidayPaid   Boolean      @default(true)
+  updatedAt       DateTime @updatedAt
+}
+
+enum PayrollBasis {
+  CALENDAR_DAYS // monthly salary / days in that month
+  FIXED_30 // monthly salary / 30
+  FIXED_26 // monthly salary / 26 working days
+}
+
+// ───────────────────────────── Media (public images) ─────────────────────────────
+
+enum MediaDriver {
+  LOCAL
+  CLOUDINARY
+}
+
+model MediaAsset {
+  id        String      @id @default(cuid())
+  driver    MediaDriver @default(LOCAL)
+  key       String      @unique // storage key (local path or cloudinary public_id)
+  url       String // public URL of the large variant
+  thumbUrl  String? // small variant
+  width     Int?
+  height    Int?
+  bytes     Int?
+  alt       String?
+  folder    String      @default("general") // menu | gallery | staff | brand | general
+  createdAt DateTime    @default(now())
+
+  menuItems     MenuItem[]
+  categories    MenuCategory[]
+  galleryImages GalleryImage[]
+  workers       Worker[]
+}
+
+// ───────────────────────────── Menu ─────────────────────────────
+
+enum Diet {
+  VEG
+  EGG
+  NON_VEG
+}
+
+enum Availability {
+  AVAILABLE
+  OUT_OF_STOCK
+  UNAVAILABLE // temporarily unavailable
+}
+
+model MenuCategory {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  group       String? // e.g. "Breakfast", "Lunch & Dinner", "Snacks", "Beverages", "Specials"
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  imageId     String?
+  image       MediaAsset? @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  items       MenuItem[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model MenuItem {
+  id           String       @id @default(cuid())
+  categoryId   String
+  category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name         String
+  slug         String       @unique
+  description  String?
+  price        Decimal      @db.Decimal(10, 2)
+  diet         Diet         @default(VEG)
+  availability Availability @default(AVAILABLE)
+  isFeatured   Boolean      @default(false)
+  tags         String[]     @default([])
+  sortOrder    Int          @default(0)
+  imageId      String?
+  image        MediaAsset?  @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  orderItems OrderItem[]
+  recipe     RecipeLine[]
+
+  @@index([categoryId, sortOrder])
+}
+
+// How much of an inventory item one portion uses. Drives stock deduction on order completion.
+model RecipeLine {
+  id              String        @id @default(cuid())
+  menuItemId      String
+  menuItem        MenuItem      @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  quantity        Decimal       @db.Decimal(12, 3)
+
+  @@unique([menuItemId, inventoryItemId])
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+  DELIVERY
+}
+
+enum OrderSource {
+  ONLINE
+  COUNTER
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  OTHER
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  number              Int           @unique @default(autoincrement())
+  customerId          String?
+  customer            User?         @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: SetNull)
+  customerName        String
+  customerPhone       String
+  deliveryAddress     String?
+  type                OrderType     @default(TAKEAWAY)
+  source              OrderSource   @default(ONLINE)
+  status              OrderStatus   @default(PENDING)
+  paymentStatus       PaymentStatus @default(UNPAID)
+  paymentMethod       PaymentMethod?
+  subtotal            Decimal       @db.Decimal(10, 2)
+  discount            Decimal       @default(0) @db.Decimal(10, 2)
+  total               Decimal       @db.Decimal(10, 2)
+  notes               String?
+  cancelReason        String?
+  inventoryDeductedAt DateTime? // set once when stock is deducted — prevents double deduction
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  paidAt              DateTime?
+
+  items        OrderItem[]
+  statusEvents OrderStatusEvent[]
+  movements    InventoryMovement[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name       String // snapshot
+  unitPrice  Decimal   @db.Decimal(10, 2) // snapshot
+  quantity   Int
+  lineTotal  Decimal   @db.Decimal(10, 2)
+}
+
+model OrderStatusEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String?
+  byUserId  String?
+  byUser    User?       @relation(fields: [byUserId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+}
+
+// ───────────────────────────── Inventory ─────────────────────────────
+
+model Supplier {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  phone     String?
+  notes     String?
+  createdAt DateTime        @default(now())
+  items     InventoryItem[]
+}
+
+enum MovementType {
+  OPENING
+  PURCHASE
+  CONSUMPTION
+  WASTAGE
+  ADJUSTMENT
+  RETURN
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  category    String
+  unit        String // kg, L, pcs, packet...
+  quantity    Decimal   @default(0) @db.Decimal(12, 3)
+  costPerUnit Decimal   @default(0) @db.Decimal(10, 2)
+  minStock    Decimal   @default(0) @db.Decimal(12, 3)
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  isActive    Boolean   @default(true)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  movements InventoryMovement[]
+  recipe    RecipeLine[]
+}
+
+model InventoryMovement {
+  id           String        @id @default(cuid())
+  itemId       String
+  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  type         MovementType
+  quantity     Decimal       @db.Decimal(12, 3) // signed delta (+ in, - out)
+  balanceAfter Decimal       @db.Decimal(12, 3)
+  unitCost     Decimal?      @db.Decimal(10, 2)
+  note         String?
+  orderId      String?
+  order        Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  expenseId    String?
+  expense      Expense?      @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([type, createdAt])
+}
+
+// ───────────────────────────── Expenses ─────────────────────────────
+
+enum BusinessUnit {
+  RESTAURANT
+  MESS
+  PG
+  GENERAL
+}
+
+enum Recurrence {
+  NONE
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model ExpenseCategory {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  color     String?
+  isActive  Boolean   @default(true)
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+}
+
+model Expense {
+  id            String          @id @default(cuid())
+  title         String
+  categoryId    String
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  amount        Decimal         @db.Decimal(10, 2)
+  date          DateTime        @db.Date
+  paymentMethod PaymentMethod   @default(CASH)
+  unit          BusinessUnit    @default(GENERAL)
+  notes         String?
+  receiptKey    String? // private file key (served only to admins)
+  recurrence    Recurrence      @default(NONE)
+  deletedAt     DateTime? // soft delete; kept for audit
+  createdById   String?
+  createdBy     User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  movements    InventoryMovement[]
+  maintenance  PgMaintenance[]
+
+  @@index([date])
+  @@index([categoryId, date])
+}
+
+// ───────────────────────────── Workers ─────────────────────────────
+
+enum WageType {
+  MONTHLY
+  DAILY
+  HOURLY
+}
+
+model Worker {
+  id               String      @id @default(cuid())
+  name             String
+  phone            String?
+  role             String
+  joiningDate      DateTime?   @db.Date
+  wageType         WageType    @default(MONTHLY)
+  wageRate         Decimal     @default(0) @db.Decimal(10, 2)
+  emergencyContact String?
+  notes            String?
+  isActive         Boolean     @default(true)
+  photoId          String?
+  photo            MediaAsset? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  // Public website profile (only these fields are ever shown publicly)
+  isPublic         Boolean     @default(false)
+  publicTitle      String?
+  publicBio        String?
+  sortOrder        Int         @default(0)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  attendance  Attendance[]
+  logs        WorkerLog[]
+  payments    SalaryPayment[]
+  wageHistory WageHistory[]
+}
+
+model WageHistory {
+  id            String   @id @default(cuid())
+  workerId      String
+  worker        Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  wageType      WageType
+  wageRate      Decimal  @db.Decimal(10, 2)
+  effectiveFrom DateTime @db.Date
+  createdAt     DateTime @default(now())
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+  HOLIDAY
+  WEEK_OFF
+}
+
+model Attendance {
+  id       String           @id @default(cuid())
+  workerId String
+  worker   Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  date     DateTime         @db.Date
+  status   AttendanceStatus
+  checkIn  String? // "HH:MM" local time
+  checkOut String?
+  hours    Decimal?         @db.Decimal(5, 2)
+  notes    String?
+  updatedAt DateTime        @updatedAt
+
+  @@unique([workerId, date])
+  @@index([date])
+}
+
+enum WorkerLogType {
+  ATTENDANCE_NOTE
+  INCIDENT
+  PERFORMANCE
+  CUSTOMER_COMPLAINT
+  RECOGNITION
+  DISCIPLINARY
+  OTHER
+}
+
+model WorkerLog {
+  id            String        @id @default(cuid())
+  workerId      String
+  worker        Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  date          DateTime      @db.Date
+  type          WorkerLogType
+  description   String
+  attachmentKey String? // private file
+  createdById   String?
+  createdBy     User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
+
+  @@index([workerId, date])
+}
+
+enum SalaryStatus {
+  PAID
+  PARTIAL
+  PENDING
+}
+
+model SalaryPayment {
+  id               String        @id @default(cuid())
+  workerId         String
+  worker           Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  periodStart      DateTime      @db.Date
+  periodEnd        DateTime      @db.Date
+  amount           Decimal       @db.Decimal(10, 2)
+  calculatedAmount Decimal?      @db.Decimal(10, 2) // suggestion at time of recording
+  status           SalaryStatus  @default(PAID)
+  method           PaymentMethod @default(CASH)
+  paidOn           DateTime?     @db.Date
+  notes            String?
+  createdAt        DateTime      @default(now())
+
+  @@index([workerId, periodStart])
+}
+
+// ───────────────────────────── Mess ─────────────────────────────
+
+enum MemberStatus {
+  ACTIVE
+  PAUSED
+  LEFT
+}
+
+enum Meal {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+model MessPlan {
+  id           String       @id @default(cuid())
+  name         String       @unique
+  description  String?
+  meals        Meal[]
+  price        Decimal?     @db.Decimal(10, 2) // null = "ask for price" publicly
+  durationDays Int          @default(30)
+  isPublic     Boolean      @default(true)
+  isActive     Boolean      @default(true)
+  sortOrder    Int          @default(0)
+  members      MessMember[]
+}
+
+model MessMember {
+  id          String        @id @default(cuid())
+  name        String
+  phone       String
+  email       String?
+  planId      String?
+  plan        MessPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
+  monthlyFee  Decimal       @db.Decimal(10, 2)
+  joinedOn    DateTime      @db.Date
+  renewalDate DateTime?     @db.Date
+  status      MemberStatus  @default(ACTIVE)
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  payments    MessPayment[]
+}
+
+model MessPayment {
+  id          String        @id @default(cuid())
+  memberId    String
+  member      MessMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  amount      Decimal       @db.Decimal(10, 2)
+  paidOn      DateTime      @db.Date
+  periodStart DateTime      @db.Date
+  periodEnd   DateTime      @db.Date
+  method      PaymentMethod @default(CASH)
+  notes       String?
+  createdAt   DateTime      @default(now())
+
+  @@index([paidOn])
+}
+
+model MessMenuEntry {
+  id        String @id @default(cuid())
+  dayOfWeek Int // 0 = Sunday
+  meal      Meal
+  items     String
+
+  @@unique([dayOfWeek, meal])
+}
+
+model MessMealCount {
+  id    String   @id @default(cuid())
+  date  DateTime @db.Date
+  meal  Meal
+  count Int
+  notes String?
+
+  @@unique([date, meal])
+}
+
+// ───────────────────────────── PG ─────────────────────────────
+
+enum RoomFor {
+  BOYS
+  GIRLS
+  ANY
+}
+
+enum RoomStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+model PgRoom {
+  id          String          @id @default(cuid())
+  number      String          @unique
+  type        String // "2 sharing", "3 sharing", "single"
+  roomFor     RoomFor         @default(ANY)
+  floor       String?
+  monthlyRate Decimal         @db.Decimal(10, 2) // per bed
+  status      RoomStatus      @default(ACTIVE)
+  amenities   String[]        @default([])
+  notes       String?
+  createdAt   DateTime        @default(now())
+  beds        PgBed[]
+  maintenance PgMaintenance[]
+}
+
+model PgBed {
+  id        String       @id @default(cuid())
+  roomId    String
+  room      PgRoom       @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  label     String // "A", "B"...
+  residents PgResident[]
+
+  @@unique([roomId, label])
+}
+
+enum ResidentStatus {
+  ACTIVE
+  RESERVED
+  LEFT
+}
+
+model PgResident {
+  id               String         @id @default(cuid())
+  name             String
+  phone            String
+  email            String?
+  guardianName     String?
+  guardianPhone    String?
+  idProofNote      String? // e.g. "Aadhaar seen" — never store ID numbers here
+  bedId            String?
+  bed              PgBed?         @relation(fields: [bedId], references: [id], onDelete: SetNull)
+  joinedOn         DateTime       @db.Date
+  expectedLeaveOn  DateTime?      @db.Date
+  leftOn           DateTime?      @db.Date
+  rent             Decimal        @db.Decimal(10, 2)
+  deposit          Decimal        @default(0) @db.Decimal(10, 2)
+  status           ResidentStatus @default(ACTIVE)
+  notes            String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  payments         PgPayment[]
+
+  @@index([bedId, status])
+}
+
+enum PgPaymentType {
+  RENT
+  DEPOSIT
+  DEPOSIT_REFUND
+  OTHER
+}
+
+model PgPayment {
+  id         String        @id @default(cuid())
+  residentId String
+  resident   PgResident    @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  type       PgPaymentType @default(RENT)
+  amount     Decimal       @db.Decimal(10, 2)
+  forMonth   DateTime?     @db.Date // first day of the month the rent covers
+  paidOn     DateTime      @db.Date
+  method     PaymentMethod @default(CASH)
+  notes      String?
+  createdAt  DateTime      @default(now())
+
+  @@index([paidOn])
+  @@index([residentId, forMonth])
+}
+
+enum MaintenanceStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+
+model PgMaintenance {
+  id          String            @id @default(cuid())
+  roomId      String?
+  room        PgRoom?           @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  title       String
+  description String?
+  cost        Decimal?          @db.Decimal(10, 2)
+  status      MaintenanceStatus @default(OPEN)
+  reportedOn  DateTime          @db.Date
+  resolvedOn  DateTime?         @db.Date
+  expenseId   String?
+  expense     Expense?          @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now())
+}
+
+// ───────────────────────────── Website content ─────────────────────────────
+
+enum GalleryCategory {
+  FOOD
+  INTERIOR
+  EXTERIOR
+  EVENTS
+  STAFF
+  ATMOSPHERE
+}
+
+model GalleryImage {
+  id          String          @id @default(cuid())
+  mediaId     String
+  media       MediaAsset      @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  category    GalleryCategory @default(FOOD)
+  caption     String?
+  sortOrder   Int             @default(0)
+  isPublished Boolean         @default(true)
+  isHero      Boolean         @default(false) // used in the hero composition
+  createdAt   DateTime        @default(now())
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  phone     String
+  email     String?
+  date      DateTime      @db.Date
+  time      String // "HH:MM"
+  partySize Int
+  occasion  String?
+  notes     String?
+  status    BookingStatus @default(PENDING)
+  adminNote String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([date, status])
+}
+
+enum EnquiryType {
+  GENERAL
+  CATERING
+  MESS
+  PG
+}
+
+model ContactMessage {
+  id        String      @id @default(cuid())
+  type      EnquiryType @default(GENERAL)
+  name      String
+  phone     String
+  email     String?
+  message   String
+  isRead    Boolean     @default(false)
+  createdAt DateTime    @default(now())
+}
+
+// Private attachments (expense receipts, worker-log files). Stored in the DB so
+// they are never publicly reachable; served only through an admin-guarded route.
+model PrivateFile {
+  id        String   @id @default(cuid())
+  filename  String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Audit ─────────────────────────────
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String // create | update | delete | status | payment | login ...
+  entity    String // MenuItem, Expense, ...
+  entityId  String?
+  summary   String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}

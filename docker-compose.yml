@@ -1,0 +1,23 @@
+# Local PostgreSQL for development. Credentials here are for local dev only;
+# production uses its own DATABASE_URL (see .env.example and docs/DEPLOYMENT.md).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bks-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bks
+      POSTGRES_PASSWORD: bks_local_dev
+      POSTGRES_DB: bks_kitchen
+    ports:
+      - "5433:5432"
+    volumes:
+      - bks_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bks -d bks_kitchen"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  bks_pgdata:
