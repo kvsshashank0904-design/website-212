@@ -30,7 +30,7 @@ Owner dashboard: **http://localhost:3000/admin** — sign in with `ADMIN_EMAIL` 
 | `npm run db:up` | Start local PostgreSQL (docker-compose) |
 | `npm run db:migrate` | Create a new migration after editing `prisma/schema.prisma` (dev) |
 | `npm run db:deploy` | Apply migrations (production) |
-| `npm run db:seed` | Seed real business data; safe to re-run (never overwrites owner edits); also resets the owner password from `.env` |
+| `npm run db:seed` | Seed real business data; safe to re-run (never overwrites owner edits or the owner password — use `ADMIN_RESET_PASSWORD=true` to reset it) |
 | `npm run media:repair` | Rebuild missing seeded image files from `assets/originals` |
 
 ### Troubleshooting

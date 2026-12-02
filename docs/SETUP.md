@@ -8,7 +8,7 @@ Copy `.env.example` to `.env` (never commit `.env`).
 |---|---|---|
 | `DATABASE_URL` | ✅ | PostgreSQL connection string |
 | `NEXT_PUBLIC_SITE_URL` | ✅ (prod) | Public URL, e.g. `https://bkskitchen.in` (metadata, sitemap) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | first run | The seed creates this owner account, or resets its password if it exists |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | first run | The seed creates this owner account; set `ADMIN_RESET_PASSWORD=true` to reset its password |
 | `STORAGE_DRIVER` | – | `local` (default) or `cloudinary` |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | if cloudinary | Image hosting |
 | `GOOGLE_PLACES_API_KEY` | optional | Live Google reviews |
@@ -34,7 +34,7 @@ The seed only inserts **real data** supplied by the owner (menu & prices from th
 
 ## 3. Owner & staff accounts
 
-- The first owner account comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (≥10 characters) when you run `npm run db:seed`. Running the seed again resets that account's password — useful if it is forgotten.
+- The first owner account comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` (≥10 characters) when you run `npm run db:seed`. Running the seed again keeps the existing password; run it with `ADMIN_RESET_PASSWORD=true` to reset a forgotten one.
 - More accounts: **Dashboard → Settings → Accounts**.
   - **Owner** – everything.
   - **Staff** – orders, bookings, menu availability on/off, attendance, mess meal counts. No finances, staff records, settings or audit log.
@@ -47,8 +47,9 @@ Every upload is decoded and re-encoded with sharp: non-images are rejected, EXIF
 
 | Driver | When to use | Notes |
 |---|---|---|
-| `local` (default) | VPS, Docker, Render/Railway **with a persistent disk** | Files go to `./storage/public` and are served from `/media/...` with long-term caching. **Back up `./storage`.** |
-| `cloudinary` | Vercel / serverless (no persistent disk) | Create a free Cloudinary account → Dashboard → copy cloud name, API key, API secret into the env vars and set `STORAGE_DRIVER=cloudinary`. |
+| `local` (default on your own server) | VPS, Docker, Render/Railway **with a persistent disk** | Files go to `./storage/public` and are served from `/media/...` with long-term caching. **Back up `./storage`.** |
+| `database` (default on Vercel) | Hosts without a disk — images are stored in PostgreSQL and served from `/media/...`; nothing extra to set up |  |
+| `cloudinary` | Large photo libraries on serverless hosts | Create a free Cloudinary account → Dashboard → copy cloud name, API key, API secret into the env vars and set `STORAGE_DRIVER=cloudinary`. |
 
 Private attachments (expense receipts, staff-note attachments) are stored **in the database**, never in public storage, and are served only to owner accounts via `/admin/files/<id>`.
 

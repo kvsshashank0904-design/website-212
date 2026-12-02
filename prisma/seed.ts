@@ -12,6 +12,7 @@ import { storeImage } from "../src/lib/storage-core";
 import { MENU, FEATURED, CATEGORY_COVERS } from "./menu-data";
 
 const db = new PrismaClient();
+(globalThis as unknown as { prisma?: PrismaClient }).prisma = db; // shared with storage-core (database image driver)
 const ORIG = path.resolve("assets/originals");
 type CatalogueEntry = { file: string; kind: string; dish?: string; gallery?: GalleryCategory; caption?: string };
 const catalogue: CatalogueEntry[] = fs.existsSync("assets/catalogue.json") ? JSON.parse(fs.readFileSync("assets/catalogue.json", "utf8")) : [];
@@ -98,13 +99,20 @@ async function owner() {
   const password = process.env.ADMIN_PASSWORD;
   if (!email || !password) return console.log("• owner: ADMIN_EMAIL / ADMIN_PASSWORD not set — skipped");
   if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters.");
+  const existing = await db.user.findUnique({ where: { email } });
+  const reset = process.env.ADMIN_RESET_PASSWORD === "true";
+  if (existing && !reset) {
+    // Don't overwrite a password the owner changed in the dashboard (the seed also runs on every Vercel deploy).
+    if (existing.role !== "ADMIN" || !existing.isActive) await db.user.update({ where: { email }, data: { role: "ADMIN", isActive: true } });
+    return console.log(`• owner: ${email} exists — password kept (set ADMIN_RESET_PASSWORD=true to reset it)`);
+  }
   const passwordHash = await bcrypt.hash(password, 12);
   await db.user.upsert({
     where: { email },
     update: { passwordHash, role: "ADMIN", isActive: true },
     create: { email, name: process.env.ADMIN_NAME || "Owner", passwordHash, role: "ADMIN" },
   });
-  console.log(`• owner: ${email} ready (password from ADMIN_PASSWORD)`);
+  console.log(`• owner: ${email} ${existing ? "password reset" : "created"} (password from ADMIN_PASSWORD)`);
 }
 
 async function menu() {

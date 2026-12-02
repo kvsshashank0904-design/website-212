@@ -14,7 +14,8 @@
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "postinstall": "prisma generate",
-    "media:repair": "tsx --env-file=.env scripts/repair-media.ts"
+    "media:repair": "tsx --env-file=.env scripts/repair-media.ts",
+    "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

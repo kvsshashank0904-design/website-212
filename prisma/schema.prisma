@@ -123,6 +123,7 @@ enum PayrollBasis {
 enum MediaDriver {
   LOCAL
   CLOUDINARY
+  DATABASE // image bytes stored in PublicFile (for hosts without a disk, e.g. Vercel)
 }
 
 model MediaAsset {
@@ -787,6 +788,15 @@ model ContactMessage {
   message   String
   isRead    Boolean     @default(false)
   createdAt DateTime    @default(now())
+}
+
+// Website images stored in the database (DATABASE driver). Key = "<folder>/<id>" or "<folder>/<id>-thumb".
+model PublicFile {
+  key       String   @id
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 // Private attachments (expense receipts, worker-log files). Stored in the DB so

@@ -9,4 +9,6 @@ export const db =
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+// Kept on globalThis in every environment: avoids duplicate clients during dev
+// hot-reload, and lets lib/storage-core.ts reuse this one connection pool.
+globalForPrisma.prisma = db;

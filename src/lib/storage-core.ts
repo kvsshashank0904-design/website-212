@@ -1,19 +1,22 @@
 // Image storage drivers. No "server-only" import so the seed script can reuse it.
 //  - local:      ./storage/public/<folder>/<id>.webp, served by /media/[...path]
 //  - cloudinary: signed REST upload (no SDK needed)
+//  - database:   bytes in the PublicFile table, served by the same /media route.
+//                Default on Vercel (no persistent disk) unless Cloudinary is configured.
 // Every upload is decoded and re-encoded with sharp: this validates that the file
 // really is an image, strips EXIF/GPS metadata, and produces optimised WebP.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { PrismaClient } from "@prisma/client";
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const LARGE_WIDTH = 1800;
 const THUMB_WIDTH = 640;
 
 export type StoredImage = {
-  driver: "LOCAL" | "CLOUDINARY";
+  driver: "LOCAL" | "CLOUDINARY" | "DATABASE";
   key: string;
   url: string;
   thumbUrl: string;
@@ -24,8 +27,22 @@ export type StoredImage = {
 
 export const PUBLIC_ROOT = path.resolve(process.cwd(), "storage", "public");
 
-function driver(): "LOCAL" | "CLOUDINARY" {
-  const d = (process.env.STORAGE_DRIVER ?? "local").toLowerCase();
+type Driver = "LOCAL" | "CLOUDINARY" | "DATABASE";
+
+/** Shares the app's Prisma client when it exists (see lib/db.ts); the seed script gets its own. */
+export function storageDb(): PrismaClient {
+  const g = globalThis as unknown as { prisma?: PrismaClient };
+  g.prisma ??= new PrismaClient();
+  return g.prisma;
+}
+
+function driver(): Driver {
+  const hasCloudinary = !!(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+  const fallback = process.env.VERCEL ? (hasCloudinary ? "cloudinary" : "database") : "local";
+  let d = (process.env.STORAGE_DRIVER || fallback).toLowerCase();
+  // A disk-less host can never use local files.
+  if (d === "local" && process.env.VERCEL) d = hasCloudinary ? "cloudinary" : "database";
+  if (d === "database") return "DATABASE";
   if (d === "cloudinary") {
     if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
       throw new Error("STORAGE_DRIVER=cloudinary but CLOUDINARY_* variables are missing");
@@ -70,6 +87,24 @@ export async function storeImage(input: Buffer, folder: string): Promise<StoredI
     };
   }
 
+  if (driver() === "DATABASE") {
+    await storageDb().publicFile.createMany({
+      data: [
+        { key: `${f}/${id}`, mime: "image/webp", size: large.data.byteLength, data: new Uint8Array(large.data) },
+        { key: `${f}/${id}-thumb`, mime: "image/webp", size: thumb.byteLength, data: new Uint8Array(thumb) },
+      ],
+    });
+    return {
+      driver: "DATABASE",
+      key: `${f}/${id}`,
+      url: `/media/${f}/${id}.webp`,
+      thumbUrl: `/media/${f}/${id}-thumb.webp`,
+      width: large.info.width,
+      height: large.info.height,
+      bytes: large.data.byteLength,
+    };
+  }
+
   const dir = path.join(PUBLIC_ROOT, f);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, `${id}.webp`), large.data);
@@ -88,6 +123,10 @@ export async function storeImage(input: Buffer, folder: string): Promise<StoredI
 export async function removeImage(asset: { driver: string; key: string }) {
   if (asset.driver === "CLOUDINARY") {
     await cloudinaryDestroy(asset.key).catch(() => {});
+    return;
+  }
+  if (asset.driver === "DATABASE") {
+    await storageDb().publicFile.deleteMany({ where: { key: { in: [asset.key, `${asset.key}-thumb`] } } });
     return;
   }
   const [folder, id] = asset.key.split("/");
