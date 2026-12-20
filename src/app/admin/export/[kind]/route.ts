@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { dailySeries } from "@/lib/finance";
+import { getInventoryForecast } from "@/lib/inventory-forecast";
+import { getSettings } from "@/lib/settings";
 import { addDays, dateOnly, isoDate, istDateOf, istRange, monthStart, toNum, todayISO } from "@/lib/format";
 
 // CSV exports for the owner. Values starting with = + - @ are prefixed to prevent
@@ -35,22 +37,25 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
   } else if (kind === "orders") {
     const [s, e] = istRange(from, to);
     const data = await db.order.findMany({ where: { createdAt: { gte: s, lt: e } }, orderBy: { createdAt: "asc" }, include: { items: true } });
-    rows = [["Order #", "Placed (IST date)", "Status", "Type", "Source", "Customer", "Phone", "Items", "Subtotal", "Discount", "Total", "Payment", "Method"], ...data.map((o) => [o.number, istDateOf(o.createdAt), o.status, o.type, o.source, o.customerName, o.customerPhone, o.items.map((i) => `${i.quantity}x ${i.name}`).join("; "), toNum(o.subtotal), toNum(o.discount), toNum(o.total), o.paymentStatus, o.paymentMethod])];
+    rows = [["Order #", "Placed (IST date)", "Status", "Type", "Source", "Customer", "Phone", "Items", "Subtotal", "Discount", "Tax", "Total", "Refunded", "Payment", "Method", "Txn ref"], ...data.map((o) => [o.number, istDateOf(o.createdAt), o.status, o.type, o.source, o.customerName, o.customerPhone, o.items.map((i) => `${i.quantity}x ${i.name}`).join("; "), toNum(o.subtotal), toNum(o.discount), toNum(o.taxAmount), toNum(o.total), toNum(o.refundAmount), o.paymentStatus, o.paymentMethod, o.paymentRef])];
   } else if (kind === "finance") {
     const data = await dailySeries(from, to);
     rows = [["Date", "Restaurant sales", "Mess income", "PG income", "Total income", "Expenses", "Estimated operating profit"], ...data.map((d) => [d.date, d.restaurant, d.mess, d.pg, d.income, d.expenses, d.profit])];
   } else if (kind === "inventory") {
-    const data = await db.inventoryItem.findMany({ where: { isActive: true }, orderBy: { name: "asc" }, include: { supplier: true } });
-    rows = [["Item", "Category", "Quantity", "Unit", "Cost per unit", "Value", "Min level", "Supplier"], ...data.map((i) => [i.name, i.category, toNum(i.quantity), i.unit, toNum(i.costPerUnit), Math.max(0, toNum(i.quantity)) * toNum(i.costPerUnit), toNum(i.minStock), i.supplier?.name ?? ""])];
+    const data = await getInventoryForecast(await getSettings());
+    rows = [["Item", "Category", "Available", "Unit", "Daily usage", "Days remaining", "Runs out on", "Status", "Suggested re-order", "Min level", "Cost per unit", "Value", "Supplier"], ...data.map((i) => [i.name, i.category, i.quantity, i.unit, i.dailyUsage, i.daysRemaining, i.depletesOn, i.status, i.suggestedQty || null, i.minStock, i.costPerUnit, Math.round(Math.max(0, i.quantity) * i.costPerUnit * 100) / 100, i.supplierName])];
+  } else if (kind === "purchases") {
+    const data = await db.purchaseOrder.findMany({ where: { createdAt: { gte: istRange(from, to)[0], lt: istRange(from, to)[1] } }, orderBy: { number: "asc" }, include: { supplier: true, lines: { include: { item: true } } } });
+    rows = [["PO #", "Status", "Supplier", "Ordered", "Received", "Invoice", "Lines", "Total"], ...data.map((p) => [p.number, p.status, p.supplier?.name ?? "", p.orderedOn ? isoDate(p.orderedOn) : "", p.receivedOn ? isoDate(p.receivedOn) : "", p.invoiceNumber, p.lines.map((l) => `${toNum(l.receivedQty) || toNum(l.quantity)} ${l.item.unit} ${l.item.name}`).join("; "), toNum(p.total)])];
   } else if (kind === "attendance") {
     const data = await db.attendance.findMany({ where: { date: { gte: dateOnly(from), lte: dateOnly(to) } }, orderBy: [{ date: "asc" }], include: { worker: { select: { name: true } } } });
-    rows = [["Date", "Worker", "Status", "Check in", "Check out", "Hours", "Notes"], ...data.map((a) => [isoDate(a.date), a.worker.name, a.status, a.checkIn, a.checkOut, a.hours ? toNum(a.hours) : null, a.notes])];
+    rows = [["Date", "Worker", "Status", "Check in", "Check out", "Break (min)", "Hours", "Late", "Late (min)", "Overtime (h)", "Notes"], ...data.map((a) => [isoDate(a.date), a.worker.name, a.status, a.checkIn, a.checkOut, a.breakMinutes, a.hours ? toNum(a.hours) : null, a.isLate ? "yes" : "", a.lateMinutes || null, a.overtimeHours ? toNum(a.overtimeHours) : null, a.notes])];
   } else if (kind === "mess-payments") {
-    const data = await db.messPayment.findMany({ where: { paidOn: { gte: dateOnly(from), lte: dateOnly(to) } }, orderBy: { paidOn: "asc" }, include: { member: { select: { name: true, phone: true } } } });
-    rows = [["Paid on", "Member", "Phone", "Amount", "Period start", "Period end", "Method", "Notes"], ...data.map((p) => [isoDate(p.paidOn), p.member.name, p.member.phone, toNum(p.amount), isoDate(p.periodStart), isoDate(p.periodEnd), p.method, p.notes])];
+    const data = await db.messPayment.findMany({ where: { paidOn: { gte: dateOnly(from), lte: dateOnly(to) } }, orderBy: { paidOn: "asc" }, include: { member: { select: { name: true, phone: true } }, subscription: { select: { code: true, planName: true } } } });
+    rows = [["Date", "Member", "Phone", "Type", "Amount (signed)", "Subscription", "Plan", "Period start", "Period end", "Method", "Reference", "Notes"], ...data.map((p) => [isoDate(p.paidOn), p.member.name, p.member.phone, p.type, (p.type === "REFUND" ? -1 : 1) * toNum(p.amount), p.subscription?.code ?? "", p.subscription?.planName ?? "", isoDate(p.periodStart), isoDate(p.periodEnd), p.method, p.reference, p.notes])];
   } else if (kind === "pg-payments") {
     const data = await db.pgPayment.findMany({ where: { paidOn: { gte: dateOnly(from), lte: dateOnly(to) } }, orderBy: { paidOn: "asc" }, include: { resident: { select: { name: true, phone: true } } } });
-    rows = [["Paid on", "Resident", "Phone", "Type", "Amount", "For month", "Method", "Notes"], ...data.map((p) => [isoDate(p.paidOn), p.resident.name, p.resident.phone, p.type, toNum(p.amount), p.forMonth ? isoDate(p.forMonth).slice(0, 7) : "", p.method, p.notes])];
+    rows = [["Paid on", "Resident", "Phone", "Type", "Amount", "For month", "Method", "Reference", "Notes"], ...data.map((p) => [isoDate(p.paidOn), p.resident.name, p.resident.phone, p.type, toNum(p.amount), p.forMonth ? isoDate(p.forMonth).slice(0, 7) : "", p.method, p.reference, p.notes])];
   } else if (kind === "salaries") {
     const data = await db.salaryPayment.findMany({ where: { periodStart: { gte: dateOnly(from), lte: dateOnly(to) } }, orderBy: { periodStart: "asc" }, include: { worker: { select: { name: true } } } });
     rows = [["Worker", "Period start", "Period end", "Amount paid", "Suggested", "Status", "Method", "Paid on", "Notes"], ...data.map((p) => [p.worker.name, isoDate(p.periodStart), isoDate(p.periodEnd), toNum(p.amount), p.calculatedAmount ? toNum(p.calculatedAmount) : null, p.status, p.method, p.paidOn ? isoDate(p.paidOn) : "", p.notes])];

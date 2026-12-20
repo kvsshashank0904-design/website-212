@@ -146,6 +146,12 @@ export function MovementForm({ item, onDone }: { item: { id: string; name: strin
           <FormField name="date" label="Purchase date">
             <Input name="date" type="date" defaultValue={todayISO()} />
           </FormField>
+          <FormField name="expiryDate" label="Expiry date (perishables)" hint="Optional — enables expiry alerts for this lot">
+            <Input name="expiryDate" type="date" min={todayISO()} />
+          </FormField>
+          <FormField name="batchCode" label="Batch / bill no. (optional)">
+            <Input name="batchCode" />
+          </FormField>
           <Checkbox name="recordExpense" checked={expense} onChange={(e) => setExpense(e.target.checked)} label="Also record this as an expense (Inventory purchases)" className="sm:col-span-2" />
           {expense ? (
             <FormField name="paymentMethod" label="Paid by">

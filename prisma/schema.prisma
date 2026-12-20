@@ -31,14 +31,15 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  sessions    Session[]
-  orders      Order[]          @relation("CustomerOrders")
-  bookings    Booking[]
-  auditLogs   AuditLog[]
-  workerLogs  WorkerLog[]
-  movements   InventoryMovement[]
-  expenses    Expense[]
-  statusEvents OrderStatusEvent[]
+  sessions              Session[]
+  orders                Order[]                @relation("CustomerOrders")
+  bookings              Booking[]
+  auditLogs             AuditLog[]
+  workerLogs            WorkerLog[]
+  movements             InventoryMovement[]
+  expenses              Expense[]
+  statusEvents          OrderStatusEvent[]
+  attendanceCorrections AttendanceCorrection[]
 }
 
 model Session {
@@ -65,51 +66,81 @@ model LoginAttempt {
 // ───────────────────────────── Business settings ─────────────────────────────
 
 model BusinessSettings {
-  id              Int     @id @default(1)
-  brandName       String
-  legalName       String?
-  tagline         String?
-  heroHeadline    String?
-  heroSubtext     String?
-  aboutTitle      String?
-  aboutText       String?
-  mission         String?
-  foundedYear     Int?
-  phonePrimary    String?
-  phoneSecondary  String?
-  phoneTertiary   String?
-  whatsapp        String?
-  email           String?
-  addressLine     String?
-  city            String?
-  pincode         String?
-  mapsUrl         String?
-  mapsEmbedQuery  String?
-  instagramUrl    String?
-  facebookUrl     String?
-  youtubeUrl      String?
-  googleReviewUrl String?
-  googlePlaceId   String?
-  fssaiNumber     String?
-  gstin           String?
+  id                       Int          @id @default(1)
+  brandName                String
+  legalName                String?
+  tagline                  String?
+  heroHeadline             String?
+  heroSubtext              String?
+  aboutTitle               String?
+  aboutText                String?
+  mission                  String?
+  foundedYear              Int?
+  phonePrimary             String?
+  phoneSecondary           String?
+  phoneTertiary            String?
+  whatsapp                 String?
+  email                    String?
+  addressLine              String?
+  city                     String?
+  pincode                  String?
+  mapsUrl                  String?
+  mapsEmbedQuery           String?
+  instagramUrl             String?
+  facebookUrl              String?
+  youtubeUrl               String?
+  googleReviewUrl          String?
+  googlePlaceId            String?
+  fssaiNumber              String?
+  gstin                    String?
   // [{day:0..6, open:"07:00", close:"23:00", closed:false}]
-  openingHours    Json?
-  hoursNote       String?
-  orderingEnabled Boolean @default(true)
-  deliveryNote    String?
-  bookingEnabled  Boolean @default(true)
-  promiseLine     String? // e.g. "No soda · No Ajinomoto · No artificial colour"
-  messIntro       String?
-  messTimings     String?
-  messRules       String?
-  pgIntro         String?
-  pgAmenities     String[] @default([])
+  openingHours             Json?
+  hoursNote                String?
+  orderingEnabled          Boolean      @default(true)
+  deliveryNote             String?
+  bookingEnabled           Boolean      @default(true)
+  promiseLine              String? // e.g. "No soda · No Ajinomoto · No artificial colour"
+  messIntro                String?
+  messTimings              String?
+  messRules                String?
+  pgIntro                  String?
+  pgAmenities              String[]     @default([])
   // Payroll calculation rules (owner-configurable; results are suggestions only)
-  payrollMonthlyBasis  PayrollBasis @default(CALENDAR_DAYS)
-  payrollHalfDayFactor Decimal      @default(0.5) @db.Decimal(3, 2)
-  payrollPaidLeave     Boolean      @default(false)
-  payrollHolidayPaid   Boolean      @default(true)
-  updatedAt       DateTime @updatedAt
+  payrollMonthlyBasis      PayrollBasis @default(CALENDAR_DAYS)
+  payrollHalfDayFactor     Decimal      @default(0.5) @db.Decimal(3, 2)
+  payrollPaidLeave         Boolean      @default(false)
+  payrollHolidayPaid       Boolean      @default(true)
+  // false = monthly salaries are not reduced for absences unless the owner adds a deduction
+  payrollProrateAbsences   Boolean      @default(false)
+  overtimeEnabled          Boolean      @default(false)
+  overtimeRateMultiplier   Decimal      @default(1.0) @db.Decimal(3, 2)
+  // Shift rules used for late arrivals / overtime
+  shiftStart               String       @default("09:00")
+  lateGraceMinutes         Int          @default(15)
+  standardShiftHours       Decimal      @default(9) @db.Decimal(4, 2)
+  // Orders & tax
+  taxPercent               Decimal      @default(0) @db.Decimal(5, 2)
+  taxInclusive             Boolean      @default(true) // menu prices already include tax
+  stockDeductStage         StockStage   @default(PREPARING)
+  // Inventory forecasting & purchasing
+  consumptionWindowDays    Int          @default(14)
+  stockAlertDays           Int          @default(3)
+  reorderCoverDays         Int          @default(7)
+  expiryAlertDays          Int          @default(3)
+  // Alerts
+  orderPendingAlertMinutes Int          @default(15)
+  messExpiryAlertDays      Int          @default(3)
+  pgRentDueDay             Int          @default(5) // rent for a month is overdue after this day
+  // Terms shown on public registration forms
+  messTerms                String?
+  pgTerms                  String?
+  updatedAt                DateTime     @updatedAt
+}
+
+enum StockStage {
+  CONFIRMED
+  PREPARING
+  COMPLETED
 }
 
 enum PayrollBasis {
@@ -160,18 +191,18 @@ enum Availability {
 }
 
 model MenuCategory {
-  id          String     @id @default(cuid())
-  name        String     @unique
-  slug        String     @unique
+  id          String      @id @default(cuid())
+  name        String      @unique
+  slug        String      @unique
   description String?
   group       String? // e.g. "Breakfast", "Lunch & Dinner", "Snacks", "Beverages", "Specials"
-  sortOrder   Int        @default(0)
-  isActive    Boolean    @default(true)
+  sortOrder   Int         @default(0)
+  isActive    Boolean     @default(true)
   imageId     String?
   image       MediaAsset? @relation(fields: [imageId], references: [id], onDelete: SetNull)
   items       MenuItem[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 }
 
 model MenuItem {
@@ -217,6 +248,7 @@ enum OrderStatus {
   CONFIRMED
   PREPARING
   READY
+  SERVED // served at table / dispatched for delivery
   COMPLETED
   CANCELLED
 }
@@ -247,26 +279,34 @@ enum PaymentMethod {
 }
 
 model Order {
-  id                  String        @id @default(cuid())
-  number              Int           @unique @default(autoincrement())
+  id                  String         @id @default(cuid())
+  number              Int            @unique @default(autoincrement())
   customerId          String?
-  customer            User?         @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: SetNull)
+  customer            User?          @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: SetNull)
   customerName        String
   customerPhone       String
   deliveryAddress     String?
-  type                OrderType     @default(TAKEAWAY)
-  source              OrderSource   @default(ONLINE)
-  status              OrderStatus   @default(PENDING)
-  paymentStatus       PaymentStatus @default(UNPAID)
+  type                OrderType      @default(TAKEAWAY)
+  source              OrderSource    @default(ONLINE)
+  status              OrderStatus    @default(PENDING)
+  paymentStatus       PaymentStatus  @default(UNPAID)
   paymentMethod       PaymentMethod?
-  subtotal            Decimal       @db.Decimal(10, 2)
-  discount            Decimal       @default(0) @db.Decimal(10, 2)
-  total               Decimal       @db.Decimal(10, 2)
+  subtotal            Decimal        @db.Decimal(10, 2)
+  discount            Decimal        @default(0) @db.Decimal(10, 2)
+  taxPercent          Decimal        @default(0) @db.Decimal(5, 2)
+  taxAmount           Decimal        @default(0) @db.Decimal(10, 2)
+  taxInclusive        Boolean        @default(true)
+  total               Decimal        @db.Decimal(10, 2)
+  paymentRef          String? // UPI / card transaction id
+  refundAmount        Decimal        @default(0) @db.Decimal(10, 2)
+  refundReason        String?
+  refundedAt          DateTime?
   notes               String?
   cancelReason        String?
   inventoryDeductedAt DateTime? // set once when stock is deducted — prevents double deduction
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  inventoryReversedAt DateTime? // set once when a cancelled order's stock is put back
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
   completedAt         DateTime?
   cancelledAt         DateTime?
   paidAt              DateTime?
@@ -305,12 +345,13 @@ model OrderStatusEvent {
 // ───────────────────────────── Inventory ─────────────────────────────
 
 model Supplier {
-  id        String          @id @default(cuid())
-  name      String          @unique
-  phone     String?
-  notes     String?
-  createdAt DateTime        @default(now())
-  items     InventoryItem[]
+  id             String          @id @default(cuid())
+  name           String          @unique
+  phone          String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  items          InventoryItem[]
+  purchaseOrders PurchaseOrder[]
 }
 
 enum MovementType {
@@ -320,6 +361,7 @@ enum MovementType {
   WASTAGE
   ADJUSTMENT
   RETURN
+  REVERSAL // stock put back when an order is cancelled before cooking
 }
 
 model InventoryItem {
@@ -339,24 +381,93 @@ model InventoryItem {
 
   movements InventoryMovement[]
   recipe    RecipeLine[]
+  batches   InventoryBatch[]
+  poLines   PurchaseOrderItem[]
+}
+
+// A received lot of a (usually perishable) item. Outgoing stock is taken from the
+// lots that expire first, so expiry alerts reflect what is really still on the shelf.
+model InventoryBatch {
+  id              String         @id @default(cuid())
+  itemId          String
+  item            InventoryItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  batchCode       String?
+  quantity        Decimal        @db.Decimal(12, 3) // received
+  remaining       Decimal        @db.Decimal(12, 3)
+  unitCost        Decimal?       @db.Decimal(10, 2)
+  receivedOn      DateTime       @db.Date
+  expiryDate      DateTime?      @db.Date
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+
+  @@index([itemId, expiryDate])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  number        Int                 @unique @default(autoincrement())
+  supplierId    String?
+  supplier      Supplier?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  status        PurchaseOrderStatus @default(DRAFT)
+  orderedOn     DateTime?           @db.Date
+  expectedOn    DateTime?           @db.Date
+  receivedOn    DateTime?           @db.Date
+  invoiceNumber String?
+  invoiceFileId String? // PrivateFile id
+  notes         String?
+  total         Decimal             @default(0) @db.Decimal(12, 2)
+  expenseId     String?
+  createdById   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  lines     PurchaseOrderItem[]
+  batches   InventoryBatch[]
+  movements InventoryMovement[]
+
+  @@index([status, createdAt])
+}
+
+model PurchaseOrderItem {
+  id          String        @id @default(cuid())
+  poId        String
+  po          PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  quantity    Decimal       @db.Decimal(12, 3)
+  unitCost    Decimal       @db.Decimal(10, 2)
+  receivedQty Decimal       @default(0) @db.Decimal(12, 3)
+  expiryDate  DateTime?     @db.Date
+
+  @@unique([poId, itemId])
 }
 
 model InventoryMovement {
-  id           String        @id @default(cuid())
-  itemId       String
-  item         InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  type         MovementType
-  quantity     Decimal       @db.Decimal(12, 3) // signed delta (+ in, - out)
-  balanceAfter Decimal       @db.Decimal(12, 3)
-  unitCost     Decimal?      @db.Decimal(10, 2)
-  note         String?
-  orderId      String?
-  order        Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  expenseId    String?
-  expense      Expense?      @relation(fields: [expenseId], references: [id], onDelete: SetNull)
-  createdById  String?
-  createdBy    User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt    DateTime      @default(now())
+  id              String         @id @default(cuid())
+  itemId          String
+  item            InventoryItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  type            MovementType
+  quantity        Decimal        @db.Decimal(12, 3) // signed delta (+ in, - out)
+  balanceAfter    Decimal        @db.Decimal(12, 3)
+  unitCost        Decimal?       @db.Decimal(10, 2)
+  note            String?
+  orderId         String?
+  order           Order?         @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  expenseId       String?
+  expense         Expense?       @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  createdById     String?
+  createdBy       User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
 
   @@index([itemId, createdAt])
   @@index([type, createdAt])
@@ -398,6 +509,7 @@ model Expense {
   unit          BusinessUnit    @default(GENERAL)
   notes         String?
   receiptKey    String? // private file key (served only to admins)
+  reference     String? // bill / transaction number
   recurrence    Recurrence      @default(NONE)
   deletedAt     DateTime? // soft delete; kept for audit
   createdById   String?
@@ -405,8 +517,8 @@ model Expense {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
-  movements    InventoryMovement[]
-  maintenance  PgMaintenance[]
+  movements   InventoryMovement[]
+  maintenance PgMaintenance[]
 
   @@index([date])
   @@index([categoryId, date])
@@ -422,9 +534,13 @@ enum WageType {
 
 model Worker {
   id               String      @id @default(cuid())
+  employeeCode     String?     @unique // e.g. BK-001
   name             String
   phone            String?
+  email            String?
   role             String
+  department       String? // Kitchen, Service, Mess, PG, Admin…
+  shiftStart       String? // overrides the default shift start ("HH:MM")
   joiningDate      DateTime?   @db.Date
   wageType         WageType    @default(MONTHLY)
   wageRate         Decimal     @default(0) @db.Decimal(10, 2)
@@ -445,6 +561,8 @@ model Worker {
   logs        WorkerLog[]
   payments    SalaryPayment[]
   wageHistory WageHistory[]
+  adjustments SalaryAdjustment[]
+  corrections AttendanceCorrection[]
 }
 
 model WageHistory {
@@ -467,19 +585,64 @@ enum AttendanceStatus {
 }
 
 model Attendance {
-  id       String           @id @default(cuid())
-  workerId String
-  worker   Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
-  date     DateTime         @db.Date
-  status   AttendanceStatus
-  checkIn  String? // "HH:MM" local time
-  checkOut String?
-  hours    Decimal?         @db.Decimal(5, 2)
-  notes    String?
-  updatedAt DateTime        @updatedAt
+  id            String           @id @default(cuid())
+  workerId      String
+  worker        Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  date          DateTime         @db.Date
+  status        AttendanceStatus
+  checkIn       String? // "HH:MM" local time
+  checkOut      String?
+  breakMinutes  Int?
+  hours         Decimal?         @db.Decimal(5, 2) // worked hours (check-out − check-in − break)
+  isLate        Boolean          @default(false)
+  lateMinutes   Int?
+  overtimeHours Decimal?         @db.Decimal(5, 2)
+  notes         String?
+  markedById    String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
-  @@unique([workerId, date])
+  @@unique([workerId, date]) // one record per person per day
   @@index([date])
+}
+
+// Every change to an existing attendance record: original and new values, who, why.
+model AttendanceCorrection {
+  id            String   @id @default(cuid())
+  attendanceId  String? // null if the record was cleared
+  workerId      String
+  worker        Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  date          DateTime @db.Date
+  previous      Json?
+  next          Json?
+  reason        String
+  correctedById String?
+  correctedBy   User?    @relation(fields: [correctedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@index([workerId, date])
+}
+
+enum AdjustmentType {
+  ADVANCE // money given ahead; recovered from salary
+  DEDUCTION
+  BONUS
+  OVERTIME // manually approved overtime pay
+}
+
+model SalaryAdjustment {
+  id           String         @id @default(cuid())
+  workerId     String
+  worker       Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  type         AdjustmentType
+  amount       Decimal        @db.Decimal(10, 2)
+  month        DateTime       @db.Date // first day of the salary month it applies to
+  date         DateTime       @db.Date
+  note         String?
+  approvedById String?
+  createdAt    DateTime       @default(now())
+
+  @@index([workerId, month])
 }
 
 enum WorkerLogType {
@@ -545,48 +708,101 @@ enum Meal {
 }
 
 model MessPlan {
-  id           String       @id @default(cuid())
-  name         String       @unique
-  description  String?
-  meals        Meal[]
-  price        Decimal?     @db.Decimal(10, 2) // null = "ask for price" publicly
-  durationDays Int          @default(30)
-  isPublic     Boolean      @default(true)
-  isActive     Boolean      @default(true)
-  sortOrder    Int          @default(0)
-  members      MessMember[]
+  id            String             @id @default(cuid())
+  name          String             @unique
+  description   String?
+  meals         Meal[]
+  price         Decimal?           @db.Decimal(10, 2) // null = "ask for price" publicly
+  durationDays  Int                @default(30)
+  mealTimings   String?
+  terms         String?
+  availableFrom DateTime?          @db.Date
+  availableTo   DateTime?          @db.Date
+  isPublic      Boolean            @default(true)
+  isActive      Boolean            @default(true)
+  sortOrder     Int                @default(0)
+  members       MessMember[]
+  subscriptions MessSubscription[]
+}
+
+enum SubscriptionStatus {
+  PENDING // registered, awaiting confirmation / first payment
+  ACTIVE // effective status becomes "expired" once endDate has passed
+  CANCELLED
+}
+
+enum SubscriptionSource {
+  ONLINE
+  ADMIN
+}
+
+model MessSubscription {
+  id            String             @id @default(cuid())
+  code          String             @unique // shown to the customer, e.g. MS-7K2Q9P
+  memberId      String
+  member        MessMember         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  planId        String?
+  plan          MessPlan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+  planName      String // snapshot
+  startDate     DateTime           @db.Date
+  endDate       DateTime           @db.Date
+  totalFee      Decimal            @db.Decimal(10, 2)
+  status        SubscriptionStatus @default(PENDING)
+  source        SubscriptionSource @default(ADMIN)
+  notes         String?
+  renewedFromId String?
+  cancelledAt   DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  payments      MessPayment[]
+
+  @@index([status, endDate])
+  @@index([memberId])
 }
 
 model MessMember {
-  id          String        @id @default(cuid())
-  name        String
-  phone       String
-  email       String?
-  planId      String?
-  plan        MessPlan?     @relation(fields: [planId], references: [id], onDelete: SetNull)
-  monthlyFee  Decimal       @db.Decimal(10, 2)
-  joinedOn    DateTime      @db.Date
-  renewalDate DateTime?     @db.Date
-  status      MemberStatus  @default(ACTIVE)
-  notes       String?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  payments    MessPayment[]
+  id            String             @id @default(cuid())
+  name          String
+  phone         String
+  email         String?
+  planId        String?
+  plan          MessPlan?          @relation(fields: [planId], references: [id], onDelete: SetNull)
+  monthlyFee    Decimal            @db.Decimal(10, 2)
+  joinedOn      DateTime           @db.Date
+  renewalDate   DateTime?          @db.Date
+  status        MemberStatus       @default(ACTIVE)
+  notes         String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  payments      MessPayment[]
+  subscriptions MessSubscription[]
+
+  @@index([phone])
+}
+
+enum TxnType {
+  PAYMENT
+  REFUND
 }
 
 model MessPayment {
-  id          String        @id @default(cuid())
-  memberId    String
-  member      MessMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  amount      Decimal       @db.Decimal(10, 2)
-  paidOn      DateTime      @db.Date
-  periodStart DateTime      @db.Date
-  periodEnd   DateTime      @db.Date
-  method      PaymentMethod @default(CASH)
-  notes       String?
-  createdAt   DateTime      @default(now())
+  id             String            @id @default(cuid())
+  memberId       String
+  member         MessMember        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription   MessSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  type           TxnType           @default(PAYMENT)
+  amount         Decimal           @db.Decimal(10, 2) // always positive; type says direction
+  paidOn         DateTime          @db.Date
+  periodStart    DateTime?         @db.Date
+  periodEnd      DateTime?         @db.Date
+  method         PaymentMethod     @default(CASH)
+  reference      String?
+  notes          String?
+  createdAt      DateTime          @default(now())
 
   @@index([paidOn])
+  @@index([subscriptionId])
 }
 
 model MessMenuEntry {
@@ -660,7 +876,14 @@ model PgResident {
   email            String?
   guardianName     String?
   guardianPhone    String?
+  gender           Gender?
+  bloodGroup       String?
+  permanentAddress String?
+  course           String? // course / occupation
+  emergencyContact String?
   idProofNote      String? // e.g. "Aadhaar seen" — never store ID numbers here
+  applicationId    String?        @unique
+  application      PgApplication? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   bedId            String?
   bed              PgBed?         @relation(fields: [bedId], references: [id], onDelete: SetNull)
   joinedOn         DateTime       @db.Date
@@ -693,11 +916,62 @@ model PgPayment {
   forMonth   DateTime?     @db.Date // first day of the month the rent covers
   paidOn     DateTime      @db.Date
   method     PaymentMethod @default(CASH)
+  reference  String?
   notes      String?
   createdAt  DateTime      @default(now())
 
   @@index([paidOn])
   @@index([residentId, forMonth])
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED // approved, room/bed may still be pending
+  ADMITTED // resident record created and bed allocated
+  REJECTED
+  WITHDRAWN
+}
+
+// Public "Student PG Admission/Registration" form submissions.
+model PgApplication {
+  id               String            @id @default(cuid())
+  code             String            @unique // e.g. PG-4H7K2M, shown to the applicant
+  fullName         String
+  phone            String
+  email            String?
+  gender           Gender
+  dateOfBirth      DateTime?         @db.Date
+  bloodGroup       String?
+  guardianName     String
+  guardianPhone    String
+  permanentAddress String
+  course           String? // course / occupation
+  institution      String?
+  roomPreference   String? // e.g. "2 sharing"
+  preferredMoveIn  DateTime?         @db.Date
+  emergencyContact String?
+  idDocFileId      String? // PrivateFile ids (owner-only access)
+  photoFileId      String?
+  otherDocFileId   String?
+  agreedTermsAt    DateTime
+  status           ApplicationStatus @default(PENDING)
+  quotedRent       Decimal?          @db.Decimal(10, 2)
+  quotedAdvance    Decimal?          @db.Decimal(10, 2)
+  reviewNote       String?
+  reviewedById     String?
+  reviewedAt       DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  resident         PgResident?
+
+  @@index([status, createdAt])
+  @@index([phone])
 }
 
 enum MaintenanceStatus {
@@ -797,6 +1071,22 @@ model PublicFile {
   size      Int
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+// In-app notifications for the owner/staff (events such as a new PG application).
+// Conditions such as low stock are computed live (see src/lib/alerts.ts).
+model Notification {
+  id        String    @id @default(cuid())
+  kind      String // order.new, mess.registration, pg.application, contact.message, booking.new
+  title     String
+  body      String?
+  href      String?
+  severity  String    @default("info") // info | warning | critical
+  adminOnly Boolean   @default(true)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([readAt, createdAt])
 }
 
 // Private attachments (expense receipts, worker-log files). Stored in the DB so

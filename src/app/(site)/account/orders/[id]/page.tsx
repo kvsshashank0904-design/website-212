@@ -52,7 +52,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </p>
 
       {!cancelled ? (
-        <ol className="mt-10 grid grid-cols-5 gap-2">
+        <ol className="mt-10 grid grid-cols-6 gap-1.5">
           {ORDER_FLOW.map((st, i) => (
             <li key={st} className="text-center">
               <div className={cx("mx-auto grid size-9 place-items-center rounded-full border-2 text-[13px] font-bold transition", i <= stepIdx ? "border-terracotta bg-terracotta text-white" : "border-line bg-paper text-muted")}>

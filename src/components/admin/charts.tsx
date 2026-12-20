@@ -115,3 +115,36 @@ export function RankBars({ data, color = C_EXPENSE, unit = "₹" }: { data: { na
 }
 
 export { Cell };
+
+/** Single-series daily usage bars (one hue; tooltip shows the exact quantity). */
+export function UsageBars({ data, unit, height = 180, color = C_INCOME, empty = "No usage recorded in this period." }: { data: { label: string; full?: string; value: number }[]; unit: string; height?: number; color?: string; empty?: string }) {
+  if (data.every((d) => d.value === 0))
+    return (
+      <div className="grid place-items-center rounded-xl bg-cream/50 text-[13px] text-muted" style={{ height }}>
+        {empty}
+      </div>
+    );
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barCategoryGap="20%">
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: MUTED, fontSize: 11 }} interval="preserveStartEnd" minTickGap={8} />
+        <YAxis tickLine={false} axisLine={false} tick={{ fill: MUTED, fontSize: 11 }} width={44} />
+        <Tooltip
+          cursor={{ fill: "rgb(43 33 24 / 0.05)" }}
+          content={({ active, payload }) =>
+            active && payload?.length ? (
+              <div className="rounded-xl border border-line bg-paper px-3 py-2 text-[12.5px] shadow-soft">
+                <p className="font-semibold">{(payload[0].payload as { full?: string; label: string }).full ?? (payload[0].payload as { label: string }).label}</p>
+                <p className="tabular-nums">
+                  {Number(payload[0].value).toLocaleString("en-IN")} {unit}
+                </p>
+              </div>
+            ) : null
+          }
+        />
+        <Bar dataKey="value" name={unit} fill={color} radius={[4, 4, 0, 0]} maxBarSize={20} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}

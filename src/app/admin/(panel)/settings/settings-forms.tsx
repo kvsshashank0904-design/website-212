@@ -105,7 +105,7 @@ export function SettingsForms({ tab, s, accounts, meId, customers }: { tab: stri
 
   if (tab === "payroll")
     return (
-      <Card title="Payroll rules" desc="Used only to suggest a salary amount on each staff page. You always enter what you actually pay. These rules are not legal advice — set them to match your own practice.">
+      <Card title="Staff & payroll rules" desc="Used for attendance (late marks, hours) and to calculate the monthly statement on the Payroll page. You always record what you actually pay. These rules are not legal advice — set them to match your own practice.">
         <Section name="payroll">
           <FormField name="payrollMonthlyBasis" label="Daily rate for monthly salaries">
             <Select name="payrollMonthlyBasis" defaultValue={v(s, "payrollMonthlyBasis")}>
@@ -119,6 +119,74 @@ export function SettingsForms({ tab, s, accounts, meId, customers }: { tab: stri
           </FormField>
           <Checkbox name="payrollPaidLeave" defaultChecked={!!s.payrollPaidLeave} label="Leave days are paid" />
           <Checkbox name="payrollHolidayPaid" defaultChecked={!!s.payrollHolidayPaid} label="Holidays & weekly offs are paid" />
+          <Checkbox name="payrollProrateAbsences" defaultChecked={!!s.payrollProrateAbsences} label="Reduce monthly salaries for unpaid days (absences). Off = full salary regardless of absences." className="sm:col-span-2" />
+          <FormField name="shiftStart" label="Default shift start" hint="Per-person shift start overrides this">
+            <Input name="shiftStart" type="time" defaultValue={v(s, "shiftStart")} />
+          </FormField>
+          <FormField name="lateGraceMinutes" label="Late after (minutes of grace)">
+            <Input name="lateGraceMinutes" type="number" min="0" max="240" defaultValue={v(s, "lateGraceMinutes")} />
+          </FormField>
+          <FormField name="standardShiftHours" label="Standard working hours per day" hint="Hours beyond this count as overtime">
+            <Input name="standardShiftHours" type="number" step="0.5" min="1" max="16" defaultValue={v(s, "standardShiftHours")} />
+          </FormField>
+          <FormField name="overtimeRateMultiplier" label="Overtime rate" hint="1 = normal hourly rate, 1.5 = time-and-a-half">
+            <Input name="overtimeRateMultiplier" type="number" step="0.25" min="1" max="3" defaultValue={v(s, "overtimeRateMultiplier")} />
+          </FormField>
+          <Checkbox name="overtimeEnabled" defaultChecked={!!s.overtimeEnabled} label="Pay overtime automatically from attendance hours" className="sm:col-span-2" />
+        </Section>
+      </Card>
+    );
+
+  if (tab === "operations")
+    return (
+      <Card title="Orders, tax & stock" desc="Tax applies to new orders only. Stock is deducted from dish recipes once, when an order reaches the chosen stage, and put back if a cancelled order's food wasn't made.">
+        <Section name="operations">
+          <FormField name="taxPercent" label="GST / tax %" hint="0 = no tax line">
+            <Input name="taxPercent" type="number" step="0.01" min="0" max="28" defaultValue={v(s, "taxPercent")} />
+          </FormField>
+          <Checkbox name="taxInclusive" defaultChecked={!!s.taxInclusive} label="Menu prices already include tax" className="sm:col-span-2" />
+          <FormField name="stockDeductStage" label="Deduct ingredients when an order is">
+            <Select name="stockDeductStage" defaultValue={v(s, "stockDeductStage")}>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="PREPARING">Being prepared</option>
+              <option value="COMPLETED">Completed</option>
+            </Select>
+          </FormField>
+          <FormField name="orderPendingAlertMinutes" label="Alert when a new order waits (minutes)">
+            <Input name="orderPendingAlertMinutes" type="number" min="1" max="600" defaultValue={v(s, "orderPendingAlertMinutes")} />
+          </FormField>
+          <FormField name="consumptionWindowDays" label="Average usage over (days)" hint="Rolling window for days-remaining">
+            <Input name="consumptionWindowDays" type="number" min="3" max="90" defaultValue={v(s, "consumptionWindowDays")} />
+          </FormField>
+          <FormField name="stockAlertDays" label="Low-stock alert when fewer than (days) left">
+            <Input name="stockAlertDays" type="number" min="0" max="60" defaultValue={v(s, "stockAlertDays")} />
+          </FormField>
+          <FormField name="reorderCoverDays" label="Re-order enough for (days)">
+            <Input name="reorderCoverDays" type="number" min="1" max="90" defaultValue={v(s, "reorderCoverDays")} />
+          </FormField>
+          <FormField name="expiryAlertDays" label="Expiry alert (days before)">
+            <Input name="expiryAlertDays" type="number" min="0" max="60" defaultValue={v(s, "expiryAlertDays")} />
+          </FormField>
+        </Section>
+      </Card>
+    );
+
+  if (tab === "terms")
+    return (
+      <Card title="Mess & PG terms" desc="Shown on the public registration forms; applicants must accept them before submitting.">
+        <Section name="terms">
+          <FormField name="messExpiryAlertDays" label="Warn when a mess plan expires within (days)">
+            <Input name="messExpiryAlertDays" type="number" min="0" max="30" defaultValue={v(s, "messExpiryAlertDays")} />
+          </FormField>
+          <FormField name="pgRentDueDay" label="PG rent due on day of month">
+            <Input name="pgRentDueDay" type="number" min="1" max="28" defaultValue={v(s, "pgRentDueDay")} />
+          </FormField>
+          <FormField name="messTerms" label="Mess subscription terms" className="sm:col-span-2">
+            <Textarea name="messTerms" rows={6} defaultValue={v(s, "messTerms")} />
+          </FormField>
+          <FormField name="pgTerms" label="PG admission terms & house rules" className="sm:col-span-2">
+            <Textarea name="pgTerms" rows={8} defaultValue={v(s, "pgTerms")} />
+          </FormField>
         </Section>
       </Card>
     );

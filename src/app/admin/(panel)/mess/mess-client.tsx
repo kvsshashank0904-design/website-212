@@ -114,7 +114,7 @@ export function PaymentButton({ member }: { member: { id: string; name: string; 
   );
 }
 
-export function PlanButton({ plan }: { plan?: { id: string; name: string; description: string | null; meals: string[]; price: number | null; durationDays: number; isPublic: boolean; isActive: boolean; sortOrder: number } }) {
+export function PlanButton({ plan }: { plan?: { id: string; name: string; mealTimings: string | null; terms: string | null; description: string | null; meals: string[]; price: number | null; durationDays: number; isPublic: boolean; isActive: boolean; sortOrder: number } }) {
   return (
     <Dialog
       title={plan ? `Edit ${plan.name}` : "New mess plan"}
@@ -151,6 +151,12 @@ export function PlanButton({ plan }: { plan?: { id: string; name: string; descri
           </FormField>
           <FormField name="description" label="Description" className="sm:col-span-2">
             <Textarea name="description" rows={2} defaultValue={plan?.description ?? ""} />
+          </FormField>
+          <FormField name="mealTimings" label="Meal timings" className="sm:col-span-2">
+            <Input name="mealTimings" defaultValue={plan?.mealTimings ?? ""} placeholder="Breakfast 7:30–9:30 · Lunch 12:30–2:30 · Dinner 7:30–9:30" />
+          </FormField>
+          <FormField name="terms" label="Plan-specific terms (optional)" className="sm:col-span-2">
+            <Textarea name="terms" rows={2} defaultValue={plan?.terms ?? ""} />
           </FormField>
           <FormField name="sortOrder" label="Order">
             <Input name="sortOrder" type="number" min={0} defaultValue={plan?.sortOrder ?? 0} />

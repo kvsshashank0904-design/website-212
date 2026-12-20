@@ -9,6 +9,7 @@ import { ActionForm, FormField, SubmitButton } from "@/components/forms";
 import { DietMark, Input, Textarea, buttonClass, cx } from "@/components/ui";
 import { rupees } from "@/lib/format";
 import { placeOrderAction } from "@/app/(site)/actions";
+import { computeTotals } from "@/lib/pricing";
 
 type Live = Record<string, { price: number; availability: string; name: string }>;
 
@@ -17,11 +18,15 @@ export function Checkout({
   user,
   orderingEnabled,
   deliveryNote,
+  taxPercent = 0,
+  taxInclusive = true,
 }: {
   live: Live;
   user: { name: string; phone: string | null; address: string | null } | null;
   orderingEnabled: boolean;
   deliveryNote: string | null;
+  taxPercent?: number;
+  taxInclusive?: boolean;
 }) {
   const { lines, setQty, remove, ready } = useCart();
   const [type, setType] = useState<"TAKEAWAY" | "DELIVERY" | "DINE_IN">("TAKEAWAY");
@@ -36,7 +41,8 @@ export function Checkout({
     [lines, live],
   );
   const hasProblems = rows.some((r) => r.problem);
-  const total = rows.filter((r) => !r.problem).reduce((s, r) => s + r.price * r.qty, 0);
+  const totals = computeTotals(rows.filter((r) => !r.problem).reduce((s, r) => s + r.price * r.qty, 0), 0, taxPercent, taxInclusive);
+  const total = totals.total;
 
   if (!ready) return <div className="h-64" />;
 
@@ -95,6 +101,11 @@ export function Checkout({
           <p className="text-[15px] font-semibold text-muted">Total</p>
           <p className="display text-5xl">{rupees(total)}</p>
         </div>
+        {totals.taxAmount > 0 ? (
+          <p className="mt-1 text-[12.5px] text-muted">
+            {taxInclusive ? `Includes tax ${taxPercent}% (${rupees(totals.taxAmount, true)})` : `+ tax ${taxPercent}% (${rupees(totals.taxAmount, true)}) included in total`}
+          </p>
+        ) : null}
         <p className="mt-1 text-[12.5px] text-muted">Pay at the counter or on delivery (cash / UPI). Prices are confirmed by the restaurant when you order.</p>
 
         {!orderingEnabled ? (

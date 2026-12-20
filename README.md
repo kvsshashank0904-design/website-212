@@ -56,6 +56,8 @@ Next.js 16 (App Router, server actions) · TypeScript · Tailwind CSS 4 · Postg
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | How stock deduction, finance figures, payroll suggestions and permissions work |
 | [docs/ASSETS.md](docs/ASSETS.md) | Catalogue of the owner's supplied assets and where each is used |
 | [docs/STATUS.md](docs/STATUS.md) | Completed features, integrations needing keys, known limitations, testing checklist |
+| [docs/PLATFORM.md](docs/PLATFORM.md) | Management platform: inventory forecast, purchases, orders/kitchen, attendance & payroll, mess subscriptions, PG admissions, payments, reports, alerts, tests, limitations |
+| [docs/AUDIT.md](docs/AUDIT.md) | Audit of the original codebase and the plan that was carried out |
 
 ## Project layout
 

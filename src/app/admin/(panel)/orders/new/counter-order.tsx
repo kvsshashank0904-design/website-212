@@ -6,10 +6,11 @@ import { ActionForm, FormField, SubmitButton } from "@/components/forms";
 import { Checkbox, DietMark, Input, Select, cx } from "@/components/ui";
 import { rupees } from "@/lib/format";
 import { createCounterOrderAction } from "../actions";
+import { computeTotals } from "@/lib/pricing";
 
 type Item = { id: string; name: string; price: number; available: boolean; diet: "VEG" | "EGG" | "NON_VEG"; category: string };
 
-export function CounterOrder({ items }: { items: Item[] }) {
+export function CounterOrder({ items, taxPercent, taxInclusive }: { items: Item[]; taxPercent: number; taxInclusive: boolean }) {
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
   const [type, setType] = useState("DINE_IN");
@@ -24,7 +25,7 @@ export function CounterOrder({ items }: { items: Item[] }) {
     .map(([id, qty]) => ({ item: items.find((i) => i.id === id)!, qty }))
     .filter((l) => l.item);
   const subtotal = lines.reduce((s, l) => s + l.item.price * l.qty, 0);
-  const disc = Math.min(Number(discount) || 0, subtotal);
+  const totals = computeTotals(subtotal, Number(discount) || 0, taxPercent, taxInclusive);
   const set = (id: string, qty: number) => setCart((c) => {
     const n = { ...c };
     if (qty <= 0) delete n[id];
@@ -127,13 +128,22 @@ export function CounterOrder({ items }: { items: Item[] }) {
             </Select>
           </FormField>
         </div>
+        <FormField name="paymentRef" label="Transaction ID (optional)">
+          <Input name="paymentRef" placeholder="UPI reference" />
+        </FormField>
         <FormField name="notes" label="Notes">
           <Input name="notes" />
         </FormField>
         <Checkbox name="completeNow" checked={complete} onChange={(e) => setComplete(e.target.checked)} label="Served & paid now (mark completed)" />
+        {totals.taxAmount > 0 ? (
+          <p className="flex justify-between text-[13px] text-muted">
+            <span>Tax {taxPercent}%{taxInclusive ? " (included)" : ""}</span>
+            <span className="tabular-nums">{rupees(totals.taxAmount, true)}</span>
+          </p>
+        ) : null}
         <div className="flex items-baseline justify-between border-t border-line pt-4">
           <span className="font-bold">Total</span>
-          <span className="text-3xl font-extrabold tabular-nums">{rupees(subtotal - disc)}</span>
+          <span className="text-3xl font-extrabold tabular-nums">{rupees(totals.total, true)}</span>
         </div>
         <SubmitButton size="lg" className="w-full" disabled={lines.length === 0} pendingText="Creating…">
           {complete ? "Complete order" : "Send to kitchen"}

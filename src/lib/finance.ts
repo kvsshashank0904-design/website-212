@@ -5,8 +5,9 @@ import { addDays, dateOnly, istRange, toNum } from "./format";
 
 /*
  * Definitions (shown to the owner on the Finance page):
- *  - Restaurant sales: total of orders with status COMPLETED, dated by completion time.
- *  - Mess income: mess fee payments recorded (by payment date).
+ *  - Restaurant sales: total of orders with status COMPLETED, dated by completion time,
+ *    minus any refunds given on those orders.
+ *  - Mess income: mess fee payments recorded (by payment date) minus mess refunds.
  *  - PG income: rent + other PG charges recorded (by payment date). Security deposits
  *    are NOT income (they are owed back) and are excluded.
  *  - Operating expenses: all recorded expenses (soft-deleted ones excluded).
@@ -32,8 +33,8 @@ export type Totals = {
 export async function totalsForRange(fromIso: string, toIso: string): Promise<Totals> {
   const [start, end] = istRange(fromIso, toIso);
   const [orders, mess, pg, exp, cogsRows] = await Promise.all([
-    db.order.aggregate({ where: { status: "COMPLETED", completedAt: { gte: start, lt: end } }, _sum: { total: true }, _count: true }),
-    db.messPayment.aggregate({ where: { paidOn: { gte: dateOnly(fromIso), lte: dateOnly(toIso) } }, _sum: { amount: true } }),
+    db.order.aggregate({ where: { status: "COMPLETED", completedAt: { gte: start, lt: end } }, _sum: { total: true, refundAmount: true }, _count: true }),
+    db.messPayment.groupBy({ by: ["type"], where: { paidOn: { gte: dateOnly(fromIso), lte: dateOnly(toIso) } }, _sum: { amount: true } }),
     db.pgPayment.aggregate({ where: { paidOn: { gte: dateOnly(fromIso), lte: dateOnly(toIso) }, type: { in: ["RENT", "OTHER"] } }, _sum: { amount: true } }),
     db.expense.aggregate({ where: { deletedAt: null, date: { gte: dateOnly(fromIso), lte: dateOnly(toIso) } }, _sum: { amount: true } }),
     db.$queryRaw<{ cogs: Prisma.Decimal | null }[]>`
@@ -42,8 +43,8 @@ export async function totalsForRange(fromIso: string, toIso: string): Promise<To
       WHERE m."type" = 'CONSUMPTION' AND m."orderId" IS NOT NULL
         AND m."createdAt" >= ${start} AND m."createdAt" < ${end}`,
   ]);
-  const restaurant = toNum(orders._sum.total);
-  const m = toNum(mess._sum.amount);
+  const restaurant = toNum(orders._sum.total) - toNum(orders._sum.refundAmount);
+  const m = toNum(mess.find((x) => x.type === "PAYMENT")?._sum.amount) - toNum(mess.find((x) => x.type === "REFUND")?._sum.amount);
   const p = toNum(pg._sum.amount);
   const income = restaurant + m + p;
   const expenses = toNum(exp._sum.amount);
@@ -66,11 +67,11 @@ export async function dailySeries(fromIso: string, toIso: string): Promise<DayPo
   const [start, end] = istRange(fromIso, toIso);
   const [sales, mess, pg, exp] = await Promise.all([
     db.$queryRaw<{ d: Date; v: Prisma.Decimal }[]>`
-      SELECT date_trunc('day', "completedAt" AT TIME ZONE 'Asia/Kolkata')::date AS d, SUM("total") AS v
+      SELECT date_trunc('day', "completedAt" AT TIME ZONE 'Asia/Kolkata')::date AS d, SUM("total" - COALESCE("refundAmount", 0)) AS v
       FROM "Order" WHERE "status" = 'COMPLETED' AND "completedAt" >= ${start} AND "completedAt" < ${end}
       GROUP BY 1`,
     db.$queryRaw<{ d: Date; v: Prisma.Decimal }[]>`
-      SELECT "paidOn" AS d, SUM("amount") AS v FROM "MessPayment"
+      SELECT "paidOn" AS d, SUM(CASE WHEN "type" = 'REFUND' THEN -"amount" ELSE "amount" END) AS v FROM "MessPayment"
       WHERE "paidOn" BETWEEN ${dateOnly(fromIso)} AND ${dateOnly(toIso)} GROUP BY 1`,
     db.$queryRaw<{ d: Date; v: Prisma.Decimal }[]>`
       SELECT "paidOn" AS d, SUM("amount") AS v FROM "PgPayment"

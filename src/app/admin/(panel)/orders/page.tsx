@@ -13,7 +13,7 @@ import { DateFilter } from "@/components/admin/date-filter";
 export const metadata = { title: "Orders" };
 
 const TABS = {
-  active: { label: "In progress", where: { status: { in: ["PENDING", "CONFIRMED", "PREPARING", "READY"] } } },
+  active: { label: "In progress", where: { status: { in: ["PENDING", "CONFIRMED", "PREPARING", "READY", "SERVED"] } } },
   completed: { label: "Completed", where: { status: "COMPLETED" } },
   cancelled: { label: "Cancelled", where: { status: "CANCELLED" } },
   all: { label: "All", where: {} },

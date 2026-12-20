@@ -11,6 +11,10 @@ export type WorkerData = {
   name: string;
   role: string;
   phone: string | null;
+  email: string | null;
+  employeeCode: string | null;
+  department: string | null;
+  shiftStart: string | null;
   joiningDate: string;
   wageType: string;
   wageRate: number;
@@ -34,6 +38,18 @@ function WorkerForm({ w, onDone }: { w?: WorkerData; onDone: () => void }) {
         </FormField>
         <FormField name="role" label="Job role">
           <Input name="role" defaultValue={w?.role} placeholder="Cook, helper, cashier…" required />
+        </FormField>
+        <FormField name="employeeCode" label="Employee ID" hint="Optional, must be unique">
+          <Input name="employeeCode" defaultValue={w?.employeeCode ?? ""} placeholder="BK-001" />
+        </FormField>
+        <FormField name="department" label="Department">
+          <Input name="department" defaultValue={w?.department ?? ""} placeholder="Kitchen, service, PG…" />
+        </FormField>
+        <FormField name="email" label="Email">
+          <Input name="email" type="email" defaultValue={w?.email ?? ""} />
+        </FormField>
+        <FormField name="shiftStart" label="Shift starts at" hint="Blank = default from Settings">
+          <Input name="shiftStart" type="time" defaultValue={w?.shiftStart ?? ""} />
         </FormField>
         <FormField name="phone" label="Phone">
           <Input name="phone" type="tel" defaultValue={w?.phone ?? ""} />

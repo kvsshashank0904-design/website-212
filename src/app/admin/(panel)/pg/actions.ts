@@ -10,6 +10,7 @@ import { f, fail, ok, parseForm, type ActionResult } from "@/lib/forms";
 import { dateOnly, isoDate, toNum, todayISO } from "@/lib/format";
 
 const refresh = () => {
+  revalidatePath("/admin/payments");
   revalidatePath("/admin/pg");
   revalidatePath("/admin");
   revalidatePath("/stay");
@@ -140,6 +141,7 @@ const paySchema = z.object({
   forMonth: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^\d{4}-\d{2}$/).optional()),
   paidOn: f.date("Payment date"),
   method: z.enum(["CASH", "UPI", "CARD", "BANK_TRANSFER", "OTHER"]),
+  reference: f.optStr(80),
   notes: f.optStr(300),
 });
 
@@ -152,7 +154,7 @@ export async function recordPgPaymentAction(_: ActionResult, form: FormData): Pr
   const r = await db.pgResident.findUnique({ where: { id: d.residentId } });
   if (!r) return fail("Resident not found.");
   await db.$transaction(async (tx) => {
-    const p = await tx.pgPayment.create({ data: { residentId: r.id, type: d.type, amount: d.amount, forMonth: d.forMonth ? dateOnly(`${d.forMonth}-01`) : null, paidOn: dateOnly(d.paidOn), method: d.method, notes: d.notes } });
+    const p = await tx.pgPayment.create({ data: { residentId: r.id, type: d.type, amount: d.amount, forMonth: d.forMonth ? dateOnly(`${d.forMonth}-01`) : null, paidOn: dateOnly(d.paidOn), method: d.method, reference: d.reference, notes: d.notes } });
     await audit(tx, { userId: user.id, action: "payment", entity: "PgPayment", entityId: p.id, summary: `recorded ${d.type.toLowerCase().replace("_", " ")} ₹${d.amount} from ${r.name}${d.forMonth ? ` for ${d.forMonth}` : ""}`, after: d });
   });
   refresh();

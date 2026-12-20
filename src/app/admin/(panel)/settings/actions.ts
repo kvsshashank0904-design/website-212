@@ -61,6 +61,28 @@ const SECTIONS = {
     payrollHalfDayFactor: z.coerce.number().min(0).max(1),
     payrollPaidLeave: f.bool(),
     payrollHolidayPaid: f.bool(),
+    payrollProrateAbsences: f.bool(),
+    overtimeEnabled: f.bool(),
+    overtimeRateMultiplier: z.coerce.number().min(1).max(3),
+    shiftStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM"),
+    lateGraceMinutes: z.coerce.number().int().min(0).max(240),
+    standardShiftHours: z.coerce.number().min(1).max(16),
+  }),
+  operations: z.object({
+    taxPercent: z.coerce.number().min(0).max(28),
+    taxInclusive: f.bool(),
+    stockDeductStage: z.enum(["CONFIRMED", "PREPARING", "COMPLETED"]),
+    consumptionWindowDays: z.coerce.number().int().min(3).max(90),
+    stockAlertDays: z.coerce.number().int().min(0).max(60),
+    reorderCoverDays: z.coerce.number().int().min(1).max(90),
+    expiryAlertDays: z.coerce.number().int().min(0).max(60),
+    orderPendingAlertMinutes: z.coerce.number().int().min(1).max(600),
+  }),
+  terms: z.object({
+    messExpiryAlertDays: z.coerce.number().int().min(0).max(30),
+    pgRentDueDay: z.coerce.number().int().min(1).max(28),
+    messTerms: f.optStr(4000),
+    pgTerms: f.optStr(4000),
   }),
 } as const;
 

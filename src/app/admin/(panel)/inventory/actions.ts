@@ -82,6 +82,8 @@ const moveSchema = z.object({
   date: f.optDate(),
   recordExpense: f.bool(),
   paymentMethod: z.preprocess((v) => (v === "" ? undefined : v), z.enum(["CASH", "UPI", "CARD", "BANK_TRANSFER", "OTHER"]).optional()),
+  expiryDate: f.optDate(),
+  batchCode: f.optStr(40),
 });
 
 export async function recordMovementAction(_: ActionResult, form: FormData): Promise<ActionResult> {
@@ -119,7 +121,16 @@ export async function recordMovementAction(_: ActionResult, form: FormData): Pro
         });
         expenseId = exp.id;
       }
-      const m = await applyMovement(tx, { itemId: item.id, type: d.type, delta, unitCost: d.unitCost, note: d.note, expenseId, userId: user.id });
+      const m = await applyMovement(tx, {
+        itemId: item.id,
+        type: d.type,
+        delta,
+        unitCost: d.unitCost,
+        note: d.note,
+        expenseId,
+        userId: user.id,
+        batch: d.type === "PURCHASE" && (d.expiryDate || d.batchCode) ? { code: d.batchCode, expiryDate: d.expiryDate ? dateOnly(d.expiryDate) : null, receivedOn: dateOnly(d.date ?? todayISO()) } : null,
+      });
       await audit(tx, {
         userId: user.id,
         action: "stock",
@@ -153,4 +164,28 @@ export async function saveSupplierAction(_: ActionResult, form: FormData): Promi
   });
   refresh();
   return ok("Supplier saved.");
+}
+
+const discardSchema = z.object({ batchId: f.id(), note: f.optStr(200) });
+
+/** Write off what is left of a batch (e.g. expired milk) as wastage, taken from that exact lot. */
+export async function discardBatchAction(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const user = await requireAdmin();
+  const parsed = parseForm(discardSchema, form);
+  if (parsed.error) return parsed.error;
+  const b = await db.inventoryBatch.findUnique({ where: { id: parsed.data.batchId }, include: { item: true } });
+  if (!b) return fail("Batch not found.");
+  const left = toNum(b.remaining);
+  if (left <= 0) return fail("Nothing left in this batch.");
+  try {
+    await db.$transaction(async (tx) => {
+      await applyMovement(tx, { itemId: b.itemId, type: "WASTAGE", delta: -left, note: parsed.data.note ?? `Discarded ${b.expiryDate ? "expired " : ""}batch${b.batchCode ? " " + b.batchCode : ""}`, userId: user.id, fromBatchId: b.id, allowNegative: true });
+      await tx.inventoryBatch.update({ where: { id: b.id }, data: { remaining: 0 } });
+      await audit(tx, { userId: user.id, action: "stock", entity: "InventoryItem", entityId: b.itemId, summary: `discarded ${fq(left)} ${b.item.unit} ${b.item.name} (batch)` });
+    });
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : "Couldn't discard the batch.");
+  }
+  refresh(b.itemId);
+  return ok("Batch written off as wastage.");
 }

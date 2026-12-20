@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: { default: "Dashboard", template: "%s
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   // Server-side guard for every dashboard page. Each server action re-checks too.
   const user = await requireStaff();
-  const badges = await navBadges();
+  const badges = await navBadges(user.role === "ADMIN");
   return (
     <AdminShell user={{ name: user.name, role: user.role }} badges={badges} logout={logoutAction}>
       {children}

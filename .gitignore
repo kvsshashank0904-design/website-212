@@ -44,3 +44,6 @@ next-env.d.ts
 /storage
 .env
 !.env.example
+
+# Local-only throwaway login for the bks_test database
+tests/.test-admin.json

@@ -1,4 +1,3 @@
-import "server-only";
 import { Prisma, type MovementType } from "@prisma/client";
 import { toNum } from "./format";
 
@@ -9,7 +8,9 @@ type Tx = Prisma.TransactionClient;
  * row with the signed delta and the resulting balance, so history always explains
  * the current quantity.
  *
- * - PURCHASE updates cost per unit using a weighted average.
+ * - PURCHASE updates cost per unit using a weighted average and can open a batch
+ *   (with expiry date) for perishable goods.
+ * - Outgoing stock is taken from open batches, earliest expiry first (FEFO).
  * - Manual movements may not drive stock below zero.
  * - Order consumption may (it records what was actually cooked); negative stock
  *   then shows up as an alert so the owner can correct the count.
@@ -24,8 +25,11 @@ export async function applyMovement(
     note?: string | null;
     orderId?: string | null;
     expenseId?: string | null;
+    purchaseOrderId?: string | null;
     userId?: string | null;
     allowNegative?: boolean;
+    batch?: { code?: string | null; expiryDate?: Date | null; receivedOn: Date } | null; // purchases
+    fromBatchId?: string | null; // take outgoing stock from this batch first (e.g. discarding an expired lot)
   },
 ) {
   if (!Number.isFinite(args.delta) || args.delta === 0) throw new Error("Quantity must be a non-zero number.");
@@ -50,6 +54,23 @@ export async function applyMovement(
   });
   if (res.count !== 1) throw new Error("Stock changed while saving — please try again.");
 
+  if (args.delta > 0 && args.type === "PURCHASE" && args.batch) {
+    await tx.inventoryBatch.create({
+      data: {
+        itemId: item.id,
+        batchCode: args.batch.code ?? null,
+        quantity: args.delta,
+        remaining: args.delta,
+        unitCost: args.unitCost ?? null,
+        receivedOn: args.batch.receivedOn,
+        expiryDate: args.batch.expiryDate ?? null,
+        purchaseOrderId: args.purchaseOrderId ?? null,
+      },
+    });
+  } else if (args.delta < 0) {
+    await drawFromBatches(tx, item.id, -args.delta, args.fromBatchId ?? null);
+  }
+
   return tx.inventoryMovement.create({
     data: {
       itemId: item.id,
@@ -60,15 +81,32 @@ export async function applyMovement(
       note: args.note ?? null,
       orderId: args.orderId ?? null,
       expenseId: args.expenseId ?? null,
+      purchaseOrderId: args.purchaseOrderId ?? null,
       createdById: args.userId ?? null,
     },
   });
 }
 
+/** Reduce open batches by `amount`, earliest expiry first. Untracked stock (no batch) simply has nothing to draw from. */
+async function drawFromBatches(tx: Tx, itemId: string, amount: number, preferBatchId: string | null) {
+  let left = Math.round(amount * 1000) / 1000;
+  const open = await tx.inventoryBatch.findMany({
+    where: { itemId, remaining: { gt: 0 } },
+    orderBy: [{ expiryDate: { sort: "asc", nulls: "last" } }, { receivedOn: "asc" }],
+  });
+  if (preferBatchId) open.sort((a, b) => (a.id === preferBatchId ? -1 : b.id === preferBatchId ? 1 : 0));
+  for (const b of open) {
+    if (left <= 0) break;
+    const take = Math.min(left, toNum(b.remaining));
+    await tx.inventoryBatch.update({ where: { id: b.id }, data: { remaining: Math.round((toNum(b.remaining) - take) * 1000) / 1000 } });
+    left = Math.round((left - take) * 1000) / 1000;
+  }
+}
+
 /**
- * Deduct ingredients for a completed order, exactly once.
+ * Deduct ingredients for an order, exactly once.
  * The `inventoryDeductedAt IS NULL` conditional update is the idempotency guard:
- * if two requests complete the same order at the same moment, only one wins.
+ * if two requests move the same order at the same moment, only one wins.
  */
 export async function deductStockForOrder(tx: Tx, orderId: string, userId: string | null) {
   const claimed = await tx.order.updateMany({
@@ -95,9 +133,30 @@ export async function deductStockForOrder(tx: Tx, orderId: string, userId: strin
       delta: -Math.round(used * 1000) / 1000,
       orderId,
       userId,
-      note: "Auto: order completed",
+      note: "Auto: order in preparation",
       allowNegative: true,
     });
   }
   return { deducted: true, lines: totals.size };
+}
+
+/**
+ * Put a cancelled order's ingredients back, exactly once (guarded like the deduction).
+ * Only reverses what was actually deducted for this order.
+ */
+export async function reverseStockForOrder(tx: Tx, orderId: string, userId: string | null) {
+  const claimed = await tx.order.updateMany({
+    where: { id: orderId, inventoryDeductedAt: { not: null }, inventoryReversedAt: null },
+    data: { inventoryReversedAt: new Date() },
+  });
+  if (claimed.count === 0) return { reversed: false, lines: 0 };
+  const used = await tx.inventoryMovement.groupBy({ by: ["itemId"], where: { orderId, type: "CONSUMPTION" }, _sum: { quantity: true } });
+  let lines = 0;
+  for (const u of used) {
+    const qty = -toNum(u._sum.quantity);
+    if (qty <= 0) continue;
+    await applyMovement(tx, { itemId: u.itemId, type: "REVERSAL", delta: Math.round(qty * 1000) / 1000, orderId, userId, note: "Auto: order cancelled before cooking" });
+    lines++;
+  }
+  return { reversed: true, lines };
 }

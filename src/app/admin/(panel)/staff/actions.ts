@@ -23,6 +23,10 @@ const workerSchema = z.object({
   name: f.str(80, "Name"),
   role: f.str(60, "Job role"),
   phone: f.optPhone(),
+  email: f.optEmail(),
+  employeeCode: f.optStr(20),
+  department: f.optStr(60),
+  shiftStart: z.preprocess((v) => (v === "" ? null : v), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").nullable()),
   joiningDate: f.optDate(),
   wageType: z.enum(["MONTHLY", "DAILY", "HOURLY"]),
   wageRate: f.money("Wage"),
@@ -46,6 +50,10 @@ export async function saveWorkerAction(_: ActionResult, form: FormData): Promise
     photoId = await uploadImageFromForm(form, "image", "staff", d.name);
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Photo upload failed.");
+  }
+  if (d.employeeCode) {
+    const clash = await db.worker.findFirst({ where: { employeeCode: d.employeeCode, ...(id ? { NOT: { id } } : {}) }, select: { name: true } });
+    if (clash) return { ok: false, message: `Employee ID ${d.employeeCode} is already used by ${clash.name}.`, errors: { employeeCode: "Already in use" } };
   }
   const data = { ...d, joiningDate: joiningDate ? dateOnly(joiningDate) : null, ...(sortOrder !== null ? { sortOrder } : {}), ...(photoId ? { photoId } : removeImage ? { photoId: null } : {}) };
 

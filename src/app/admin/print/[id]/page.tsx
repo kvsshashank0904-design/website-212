@@ -20,6 +20,7 @@ export default async function PrintBill({ params }: { params: Promise<{ id: stri
         <p>{s.addressLine}, {s.city}</p>
         <p>Ph: {s.phonePrimary}</p>
         {s.fssaiNumber ? <p>FSSAI: {s.fssaiNumber}</p> : null}
+        {s.gstin ? <p>GSTIN: {s.gstin}</p> : null}
       </div>
       <hr className="my-2 border-dashed border-black" />
       <p>Bill #{o.number} · {fmtDateTime(o.createdAt)}</p>
@@ -40,11 +41,20 @@ export default async function PrintBill({ params }: { params: Promise<{ id: stri
           <span>− {rupees(o.discount)}</span>
         </div>
       ) : null}
+      {Number(o.taxAmount) > 0 ? (
+        <div className="flex justify-between">
+          <span>
+            Tax {Number(o.taxPercent)}%{o.taxInclusive ? " (incl.)" : ""}
+          </span>
+          <span>{rupees(o.taxAmount, true)}</span>
+        </div>
+      ) : null}
       <div className="flex justify-between text-[14px] font-bold">
         <span>TOTAL</span>
         <span>{rupees(o.total)}</span>
       </div>
-      <p className="mt-1">Payment: {o.paymentStatus}{o.paymentMethod ? ` (${o.paymentMethod})` : ""}</p>
+      <p className="mt-1">Payment: {o.paymentStatus}{o.paymentMethod ? ` (${o.paymentMethod})` : ""}{o.paymentRef ? ` · Ref ${o.paymentRef}` : ""}</p>
+      {Number(o.refundAmount) > 0 ? <p>Refunded: {rupees(o.refundAmount, true)}</p> : null}
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center">Thank you! Visit again.</p>
       <div className="no-print mt-4 text-center">

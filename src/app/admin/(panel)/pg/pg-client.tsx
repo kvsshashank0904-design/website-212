@@ -241,6 +241,9 @@ export function PgPaymentButton({ residents, residentId }: { residents: { id: st
               <option value="OTHER">Other</option>
             </Select>
           </FormField>
+          <FormField name="reference" label="Transaction ID / receipt no.">
+            <Input name="reference" />
+          </FormField>
           <FormField name="notes" label="Notes">
             <Input name="notes" />
           </FormField>

@@ -4,6 +4,8 @@ export type ActionResult = {
   ok: boolean;
   message?: string;
   errors?: Record<string, string>;
+  /** Small non-sensitive payload for the client (e.g. a confirmation reference). */
+  data?: Record<string, string | number | null>;
   /** bumps on every success so client forms can reset */
   nonce?: number;
 };

@@ -25,26 +25,39 @@ import {
   X,
   LogOut,
   ExternalLink,
+  ChefHat,
+  ShoppingCart,
+  Banknote,
+  CreditCard,
+  Contact,
+  BarChart3,
+  Bell,
 } from "lucide-react";
 import { cx } from "@/components/ui";
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }>; staff?: boolean; badgeKey?: string };
 const SECTIONS: { title: string; items: NavItem[] }[] = [
-  { title: "", items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard, staff: true }] },
+  {
+    title: "",
+    items: [
+      { href: "/admin", label: "Overview", icon: LayoutDashboard, staff: true },
+      { href: "/admin/notifications", label: "Alerts", icon: Bell, staff: true, badgeKey: "notifications" },
+    ],
+  },
   {
     title: "Restaurant",
     items: [
       { href: "/admin/orders", label: "Orders", icon: ReceiptText, staff: true, badgeKey: "orders" },
+      { href: "/admin/kitchen", label: "Kitchen display", icon: ChefHat, staff: true },
       { href: "/admin/menu", label: "Menu", icon: UtensilsCrossed, staff: true },
-      { href: "/admin/inventory", label: "Inventory", icon: Boxes, badgeKey: "lowStock" },
       { href: "/admin/bookings", label: "Bookings", icon: CalendarClock, staff: true, badgeKey: "bookings" },
     ],
   },
   {
-    title: "Money",
+    title: "Stock",
     items: [
-      { href: "/admin/expenses", label: "Expenses", icon: Wallet },
-      { href: "/admin/finance", label: "Revenue & reports", icon: LineChart },
+      { href: "/admin/inventory", label: "Inventory", icon: Boxes, badgeKey: "lowStock" },
+      { href: "/admin/purchases", label: "Purchases", icon: ShoppingCart },
     ],
   },
   {
@@ -52,13 +65,24 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/staff", label: "Staff", icon: Users },
       { href: "/admin/attendance", label: "Attendance", icon: CalendarCheck, staff: true },
+      { href: "/admin/payroll", label: "Payroll", icon: Banknote },
     ],
   },
   {
-    title: "Stay",
+    title: "Mess & PG",
     items: [
-      { href: "/admin/mess", label: "Mess", icon: Soup, staff: true },
-      { href: "/admin/pg", label: "PG", icon: BedDouble },
+      { href: "/admin/mess", label: "Mess management", icon: Soup, staff: true, badgeKey: "mess" },
+      { href: "/admin/pg", label: "PG management", icon: BedDouble, badgeKey: "pg" },
+    ],
+  },
+  {
+    title: "Money",
+    items: [
+      { href: "/admin/payments", label: "Payments", icon: CreditCard },
+      { href: "/admin/expenses", label: "Expenses", icon: Wallet },
+      { href: "/admin/finance", label: "Revenue & profit", icon: LineChart },
+      { href: "/admin/reports", label: "Reports", icon: BarChart3 },
+      { href: "/admin/customers", label: "Customers", icon: Contact },
     ],
   },
   {

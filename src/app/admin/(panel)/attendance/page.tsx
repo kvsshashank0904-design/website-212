@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { addDays, dateOnly, daysInMonth, fmtDay, isoDate, monthEnd, todayISO } from "@/lib/format";
+import { addDays, dateOnly, daysInMonth, fmtDateTime, fmtDay, isoDate, monthEnd, toNum, todayISO } from "@/lib/format";
 import { ATTENDANCE } from "@/lib/labels";
-import { PageHeader, Panel, Tabs } from "@/components/admin/parts";
+import { PageHeader, Panel, Stat, Tabs } from "@/components/admin/parts";
 import { EmptyState, buttonClass, cx } from "@/components/ui";
 import { Register } from "./register";
 
@@ -23,7 +23,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const header = (
     <PageHeader
       title="Attendance"
-      description="Who came to work, and when. Edits are recorded in the activity log."
+      description="Who came to work, and when. Late arrival uses each person's shift start (or the default in Settings). Changes to saved entries need a reason and are logged with the original values."
       actions={
         user.role === "ADMIN" ? (
           <a href={`/admin/export/attendance?from=${month}-01&to=${monthEnd(`${month}-01`)}`} className={buttonClass("secondary")}>
@@ -54,7 +54,36 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
     );
 
   if (view === "day") {
-    const records = await db.attendance.findMany({ where: { date: dateOnly(date), workerId: { in: workers.map((w) => w.id) } } });
+    const [records, corrections] = await Promise.all([
+      db.attendance.findMany({ where: { date: dateOnly(date) }, include: { worker: { select: { id: true, name: true, role: true, isActive: true, joiningDate: true, sortOrder: true } } } }),
+      db.attendanceCorrection.findMany({ where: { date: dateOnly(date) }, orderBy: { createdAt: "desc" }, include: { worker: { select: { name: true } }, correctedBy: { select: { name: true } } } }),
+    ]);
+    // Active staff, plus anyone since deactivated who has a record that day (history must stay visible).
+    const roster = [...workers.map((w) => ({ ...w, isActive: true })), ...records.filter((r) => !workers.some((w) => w.id === r.worker.id)).map((r) => ({ ...r.worker }))];
+    const joined = await db.worker.findMany({ where: { id: { in: roster.map((w) => w.id) } }, select: { id: true, joiningDate: true } });
+    const rows = roster.map((w) => {
+      const r = records.find((x) => x.workerId === w.id);
+      const j = joined.find((x) => x.id === w.id)?.joiningDate;
+      const locked = !r && j && date < isoDate(j) ? `joined ${fmtDay(j, { day: "numeric", month: "short" })}` : !r && !w.isActive ? "inactive" : null;
+      return {
+        id: w.id,
+        name: w.name,
+        role: w.role,
+        status: r?.status ?? "",
+        checkIn: r?.checkIn ?? "",
+        checkOut: r?.checkOut ?? "",
+        breakMinutes: r?.breakMinutes != null ? String(r.breakMinutes) : "",
+        notes: r?.notes ?? "",
+        isLate: r?.isLate ?? false,
+        lateMinutes: r?.lateMinutes ?? 0,
+        hours: r?.hours != null ? toNum(r.hours) : null,
+        overtime: r?.overtimeHours != null && toNum(r.overtimeHours) > 0 ? toNum(r.overtimeHours) : null,
+        saved: !!r,
+        locked,
+      };
+    });
+    const count = (st: string) => records.filter((r) => r.status === st).length;
+    const notMarked = rows.filter((r) => !r.saved && !r.locked).length;
     return (
       <>
         {header}
@@ -74,13 +103,37 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
           ) : null}
           <span className="ml-1 text-[14px] font-semibold">{fmtDay(dateOnly(date), { weekday: "long", day: "numeric", month: "long" })}</span>
         </div>
-        <Register
-          date={date}
-          workers={workers.map((w) => {
-            const r = records.find((x) => x.workerId === w.id);
-            return { ...w, status: r?.status ?? "", checkIn: r?.checkIn ?? "", checkOut: r?.checkOut ?? "", notes: r?.notes ?? "" };
-          })}
-        />
+        <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+          <Stat label="Present" value={count("PRESENT")} tone="good" />
+          <Stat label="Absent" value={count("ABSENT")} tone={count("ABSENT") ? "bad" : undefined} />
+          <Stat label="Late" value={records.filter((r) => r.isLate).length} tone={records.some((r) => r.isLate) ? "warn" : undefined} />
+          <Stat label="Half day" value={count("HALF_DAY")} />
+          <Stat label="Leave" value={count("LEAVE")} />
+          <Stat label="Week off / holiday" value={count("WEEK_OFF") + count("HOLIDAY")} />
+          <Stat label="Not marked" value={notMarked} tone={notMarked ? "warn" : "good"} />
+        </div>
+        <Register key={date} date={date} isToday={date === today} isAdmin={user.role === "ADMIN"} workers={rows} />
+        {corrections.length ? (
+          <Panel title="Corrections on this day" className="mt-6" padded={false}>
+            <ul className="divide-y divide-line text-[13.5px]">
+              {corrections.map((c) => {
+                const p = (c.previous ?? {}) as Record<string, unknown>;
+                const n = (c.next ?? null) as Record<string, unknown> | null;
+                const show = (o: Record<string, unknown>) => [o.status, o.checkIn && `in ${o.checkIn}`, o.checkOut && `out ${o.checkOut}`, o.breakMinutes && `break ${o.breakMinutes}m`].filter(Boolean).join(" · ");
+                return (
+                  <li key={c.id} className="px-5 py-3">
+                    <p>
+                      <span className="font-semibold">{c.worker.name}</span>: <span className="text-muted line-through">{show(p) || "—"}</span> → {n ? show(n) : <em>cleared</em>}
+                    </p>
+                    <p className="text-[12.5px] text-muted">
+                      “{c.reason}” · {c.correctedBy?.name ?? "someone"} · {fmtDateTime(c.createdAt)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        ) : null}
       </>
     );
   }
@@ -119,6 +172,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                 <th className="px-3 py-2 font-semibold">½</th>
                 <th className="px-3 py-2 font-semibold">A</th>
                 <th className="px-3 py-2 font-semibold">L</th>
+                <th className="px-3 py-2 font-semibold">Late</th>
                 <th className="px-3 py-2 font-semibold">Hrs</th>
               </tr>
             </thead>
@@ -158,6 +212,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
                     <td className="px-3 text-center tabular-nums">{c("HALF_DAY")}</td>
                     <td className="px-3 text-center tabular-nums">{c("ABSENT")}</td>
                     <td className="px-3 text-center tabular-nums">{c("LEAVE")}</td>
+                    <td className="px-3 text-center tabular-nums">{mine.filter((r) => r.isLate).length || "—"}</td>
                     <td className="px-3 text-center tabular-nums">{hrs ? hrs.toFixed(1) : "—"}</td>
                   </tr>
                 );

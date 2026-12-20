@@ -53,7 +53,9 @@ export default async function WorkerPage({ params, searchParams }: { params: Pro
         title={w.name}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
+            {w.employeeCode ? <span className="font-semibold">{w.employeeCode} ·</span> : null}
             {w.role}
+            {w.department ? <span>· {w.department}</span> : null}
             {w.joiningDate ? <span>· joined {fmtDay(w.joiningDate)}</span> : null}
             {!w.isActive ? <Badge tone="red">Inactive</Badge> : null}
             {w.isPublic ? <Badge tone="green">On website</Badge> : null}
@@ -76,6 +78,10 @@ export default async function WorkerPage({ params, searchParams }: { params: Pro
                 wageType: w.wageType,
                 wageRate: toNum(w.wageRate),
                 emergencyContact: w.emergencyContact,
+                email: w.email,
+                employeeCode: w.employeeCode,
+                department: w.department,
+                shiftStart: w.shiftStart,
                 notes: w.notes,
                 isActive: w.isActive,
                 isPublic: w.isPublic,
@@ -177,7 +183,7 @@ export default async function WorkerPage({ params, searchParams }: { params: Pro
                 <Stat label="Recorded this month" value={rupees(paidThisMonth)} />
               </div>
               <div className="mt-3">
-                <Note>The suggestion uses only your Settings → Payroll rules (half-day = {toNum(s.payrollHalfDayFactor)} day, paid leave {s.payrollPaidLeave ? "on" : "off"}, holidays/week-offs paid {s.payrollHolidayPaid ? "on" : "off"}). It doesn&rsquo;t apply overtime, advances or legal deductions — enter what you actually pay.</Note>
+                <Note>The suggestion uses only your Settings → Payroll rules (half-day = {toNum(s.payrollHalfDayFactor)} day, paid leave {s.payrollPaidLeave ? "on" : "off"}, holidays/week-offs paid {s.payrollHolidayPaid ? "on" : "off"}). Advances, deductions, bonuses and overtime go on the <Link href="/admin/payroll" className="font-semibold text-terracotta">Payroll</Link> page, which shows the full monthly statement.</Note>
               </div>
               <div className="mt-4 border-t border-line pt-4">
                 <SalaryForm workerId={w.id} periodStart={mStart} periodEnd={mEnd} suggested={sug.suggested} />

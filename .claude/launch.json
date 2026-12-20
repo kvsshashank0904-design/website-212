@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "bks-testdb",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DATABASE_URL=postgresql://bks:bks_local_dev@localhost:5433/bks_test&& npm run dev"],
+      "port": 3000
     }
   ]
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { Check, Clock, Utensils, BedDouble, Phone, MessageCircle } from "lucide-react";
 import { getSettings } from "@/lib/settings";
 import { getGallery, getStayInfo } from "@/lib/public-data";
@@ -28,8 +29,14 @@ export default async function StayPage() {
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">Home-made food three times a day and a safe, clean place to stay — a short walk from JSS College, Dharwad.</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#enquire" className={buttonClass("primary", "lg")}>
-            Enquire now
+          <Link href="/mess" className={buttonClass("primary", "lg")}>
+            <Utensils className="size-4" /> Join the mess
+          </Link>
+          <Link href="/stay/apply" className={buttonClass("dark", "lg")}>
+            <BedDouble className="size-4" /> Apply for PG
+          </Link>
+          <a href="#enquire" className={buttonClass("secondary", "lg")}>
+            Enquire
           </a>
           {s.phoneSecondary ?? s.phonePrimary ? (
             <a href={telHref((s.phoneSecondary ?? s.phonePrimary)!)} className={buttonClass("secondary", "lg")}>
@@ -71,6 +78,9 @@ export default async function StayPage() {
               </div>
             ) : null}
             {s.messRules ? <p className="mt-5 text-[13px] leading-relaxed text-muted">Rules: {s.messRules}</p> : null}
+            <Link href="/mess" className={buttonClass("primary", "md", "mt-6")}>
+              Register for the mess →
+            </Link>
           </Reveal>
         </div>
       </section>
@@ -111,6 +121,9 @@ export default async function StayPage() {
                 <p className="mt-6 inline-block rounded-full bg-saffron-soft px-4 py-2 text-[14px] font-bold text-[#8a5a12]">Limited beds available — call to check</p>
               )}
 
+              <Link href="/stay/apply" className={buttonClass("primary", "md", "mt-6")}>
+                PG admission form →
+              </Link>
               {s.pgAmenities.length ? (
                 <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
                   {s.pgAmenities.map((a) => (

@@ -18,7 +18,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     ["contact", "Contact & location"],
     ["hours", "Hours & service"],
     ["content", "Website text"],
-    ["payroll", "Payroll rules"],
+    ["payroll", "Staff & payroll"],
+    ["operations", "Orders & stock"],
+    ["terms", "Mess & PG terms"],
     ["accounts", "Accounts"],
   ];
   return (
@@ -31,6 +33,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         s={{
           ...s,
           payrollHalfDayFactor: toNum(s.payrollHalfDayFactor),
+          overtimeRateMultiplier: toNum(s.overtimeRateMultiplier),
+          standardShiftHours: toNum(s.standardShiftHours),
+          taxPercent: toNum(s.taxPercent),
           openingHours: parseHours(s.openingHours),
           updatedAt: undefined,
         }}
