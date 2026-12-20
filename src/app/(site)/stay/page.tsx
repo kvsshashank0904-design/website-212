@@ -19,12 +19,15 @@ export default async function StayPage() {
   const [s, stay, gallery] = await Promise.all([getSettings(), getStayInfo(), getGallery()]);
   const building = gallery.find((g) => g.caption?.toLowerCase().includes("building")) ?? gallery.find((g) => g.category === "EXTERIOR");
   const counter = gallery.find((g) => g.caption?.toLowerCase().includes("mess")) ?? gallery.find((g) => g.category === "INTERIOR");
+  // A third premises photo for the page header, different from the two used further down
+  const heroPhoto = gallery.find((g) => g !== building && g !== counter && g.category === "EXTERIOR" && g.caption?.toLowerCase().includes("hotel")) ?? gallery.find((g) => g !== building && g !== counter && g.category !== "FOOD");
 
   return (
     <>
-      <section className="grain mx-auto max-w-7xl px-4 pb-12 pt-28 sm:px-6 sm:pt-36 lg:px-8">
+      <section className="grain mx-auto grid max-w-7xl items-center gap-12 px-4 pb-12 pt-28 sm:px-6 sm:pt-36 lg:grid-cols-[1.3fr_1fr] lg:px-8">
+        <div>
         <p className="eyebrow">For students</p>
-        <h1 className="display mt-3 max-w-4xl text-6xl sm:text-8xl">
+        <h1 className="display mt-3 max-w-4xl text-6xl sm:text-7xl xl:text-8xl">
           Mess &amp; PG, <em className="text-terracotta">next to the kitchen</em>
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">Home-made food three times a day and a safe, clean place to stay — a short walk from JSS College, Dharwad.</p>
@@ -44,6 +47,12 @@ export default async function StayPage() {
             </a>
           ) : null}
         </div>
+        </div>
+        {heroPhoto ? (
+          <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-t-full rounded-b-[2rem] bg-cream shadow-lift">
+            <Image src={heroPhoto.media.url} alt={heroPhoto.caption ?? "BK’s Hotel"} fill priority sizes="(min-width:1024px) 30vw, 90vw" className="object-cover" />
+          </div>
+        ) : null}
       </section>
 
       {/* Mess */}

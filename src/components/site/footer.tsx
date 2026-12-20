@@ -64,7 +64,7 @@ export function Footer({ s, categories }: { s: Settings; categories: { name: str
               {phones.map((p) => (
                 <li key={p} className="flex gap-2.5">
                   <Phone className="mt-0.5 size-4 shrink-0 text-ivory/40" />
-                  <a href={telHref(p)} className="hover:text-ivory">
+                  <a href={telHref(p)} className="inline-block py-1 transition-colors hover:text-ivory">
                     +91 {p.slice(0, 5)} {p.slice(5)}
                   </a>
                 </li>
@@ -78,16 +78,16 @@ export function Footer({ s, categories }: { s: Settings; categories: { name: str
 
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-saffron">Menu</p>
-            <ul className="mt-4 grid grid-cols-1 gap-2 text-[14px]">
+            <ul className="mt-4 grid grid-cols-1 gap-0.5 text-[14px]">
               {categories.slice(0, 8).map((c) => (
                 <li key={c.slug}>
-                  <Link href={`/menu#${c.slug}`} className="hover:text-ivory">
+                  <Link href={`/menu#${c.slug}`} className="inline-block py-1 transition-colors hover:text-ivory">
                     {c.name}
                   </Link>
                 </li>
               ))}
               <li>
-                <Link href="/menu" className="font-semibold text-ivory hover:text-saffron">
+                <Link href="/menu" className="inline-block py-1 font-semibold text-ivory transition-colors hover:text-saffron">
                   Full menu →
                 </Link>
               </li>
@@ -96,25 +96,25 @@ export function Footer({ s, categories }: { s: Settings; categories: { name: str
 
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-saffron">Quick links</p>
-            <ul className="mt-4 space-y-2 text-[14px]">
-              <li><Link href="/menu" className="hover:text-ivory">Order online</Link></li>
-              <li><Link href="/reserve" className="hover:text-ivory">Reserve a table</Link></li>
-              <li><Link href="/stay" className="hover:text-ivory">Students&rsquo; mess & PG</Link></li>
-              <li><Link href="/gallery" className="hover:text-ivory">Gallery</Link></li>
-              <li><Link href="/#visit" className="hover:text-ivory">Contact & directions</Link></li>
-              <li><Link href="/account" className="hover:text-ivory">My account</Link></li>
+            <ul className="mt-4 space-y-0.5 text-[14px]">
+              <li><Link href="/menu" className="inline-block py-1 transition-colors hover:text-ivory">Order online</Link></li>
+              <li><Link href="/reserve" className="inline-block py-1 transition-colors hover:text-ivory">Reserve a table</Link></li>
+              <li><Link href="/stay" className="inline-block py-1 transition-colors hover:text-ivory">Students&rsquo; mess & PG</Link></li>
+              <li><Link href="/gallery" className="inline-block py-1 transition-colors hover:text-ivory">Gallery</Link></li>
+              <li><Link href="/#visit" className="inline-block py-1 transition-colors hover:text-ivory">Contact & directions</Link></li>
+              <li><Link href="/account" className="inline-block py-1 transition-colors hover:text-ivory">My account</Link></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-3 border-t border-ivory/10 pt-6 text-[12.5px] text-ivory/45 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-3 border-t border-ivory/10 pt-6 text-[12.5px] text-ivory/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {year} {s.legalName || s.brandName}. All rights reserved.
           </p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             {s.fssaiNumber ? <span>FSSAI Reg. No. {s.fssaiNumber}</span> : null}
             {s.gstin ? <span>GSTIN {s.gstin}</span> : null}
-            <Link href="/admin/login" className="hover:text-ivory/80">Owner login</Link>
+            <Link href="/admin/login" className="inline-block py-1 hover:text-ivory">Owner login</Link>
           </p>
         </div>
       </div>

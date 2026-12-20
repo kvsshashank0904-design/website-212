@@ -37,7 +37,7 @@ export function Header({ phone, user, bookingEnabled }: { phone: string | null; 
   }, [open]);
 
   return (
-    <header className={cx("fixed inset-x-0 top-0 z-50 transition-[background,box-shadow,backdrop-filter] duration-500", scrolled || open ? "bg-ivory/85 shadow-[0_1px_0_rgb(43_33_24/0.06)] backdrop-blur-xl" : "bg-transparent")}>
+    <header className={cx("fixed inset-x-0 top-0 z-50 transition-[background,box-shadow,backdrop-filter] duration-300", scrolled || open ? "bg-ivory/85 shadow-[0_1px_0_rgb(43_33_24/0.06)] backdrop-blur-xl" : "bg-transparent")}>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="BK's Kitchen home">
           <Image src="/brand/logo.webp" alt="" width={44} height={44} className="size-10 sm:size-11" priority />
@@ -52,7 +52,8 @@ export function Header({ phone, user, bookingEnabled }: { phone: string | null; 
             <Link
               key={n.href}
               href={n.href}
-              className={cx("rounded-full px-3.5 py-2 text-[14px] font-medium transition hover:bg-cream", pathname === n.href ? "text-terracotta" : "text-ink-soft")}
+              aria-current={pathname === n.href ? "page" : undefined}
+              className={cx("rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors duration-200 hover:bg-cream", pathname === n.href ? "bg-terracotta-soft text-terracotta-deep" : "text-ink-soft")}
             >
               {n.label}
             </Link>

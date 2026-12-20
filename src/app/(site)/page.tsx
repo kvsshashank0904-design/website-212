@@ -8,7 +8,7 @@ import { Visit } from "@/components/site/home/visit";
 import { DishCard } from "@/components/site/dish-card";
 import { Reveal } from "@/components/site/reveal";
 import { DriftText, Kolam, Parallax, ScaleIn, VelocityMarquee } from "@/components/site/motion";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, cx } from "@/components/ui";
 import { getSettings, openStatus, parseHours } from "@/lib/settings";
 import { getFeatured, getGallery, getGroups, getMenuStats, getPublicTeam, getStayInfo } from "@/lib/public-data";
 import { rupees } from "@/lib/format";
@@ -258,10 +258,11 @@ export default async function HomePage() {
                 </h2>
                 <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-muted">Real humans doing their best — through heat, long hours and the lunch rush. Be kind to the chef.</p>
               </Reveal>
-              <div className="grid gap-6 sm:grid-cols-2">
+              <div className={cx("grid gap-6", team.length > 1 && "sm:grid-cols-2")}>
                 {team.map((m, i) => (
                   <Reveal key={m.id} delay={i * 0.08}>
-                    <figure className="group overflow-hidden rounded-[1.75rem] border border-line bg-ivory">
+                    {/* One person gets a wide card (photo beside the text) so the row never looks half-empty */}
+                    <figure className={cx("group overflow-hidden rounded-[1.75rem] border border-line bg-paper shadow-soft", team.length === 1 && "sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]")}>
                       <div className="relative aspect-[4/5] bg-cream">
                         {m.photo ? (
                           <Image src={m.photo.url} alt={m.name} fill sizes="(min-width:640px) 30vw, 90vw" className="object-cover transition duration-[1.2s] group-hover:scale-[1.04]" />
@@ -271,10 +272,10 @@ export default async function HomePage() {
                           </div>
                         )}
                       </div>
-                      <figcaption className="p-5">
-                        <p className="text-lg font-bold">{m.name}</p>
+                      <figcaption className={cx("p-5", team.length === 1 && "sm:flex sm:flex-col sm:justify-end sm:p-10")}>
+                        <p className={cx("font-bold", team.length === 1 ? "display text-3xl font-normal sm:text-4xl" : "text-lg")}>{m.name}</p>
                         {m.publicTitle ? <p className="text-[13px] font-semibold text-terracotta">{m.publicTitle}</p> : null}
-                        {m.publicBio ? <p className="mt-2 text-[14px] leading-relaxed text-muted">{m.publicBio}</p> : null}
+                        {m.publicBio ? <p className={cx("mt-2 leading-relaxed text-muted", team.length === 1 ? "text-[16px]" : "text-[14px]")}>{m.publicBio}</p> : null}
                       </figcaption>
                     </figure>
                   </Reveal>

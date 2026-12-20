@@ -110,7 +110,7 @@ export function AddToCart({
 
   if (!available) {
     return (
-      <span className={cx("inline-flex items-center rounded-full bg-cream px-3 font-semibold text-muted", compact ? "h-8 text-[12px]" : "h-9 text-[13px]")}>
+      <span className={cx("inline-flex items-center rounded-full bg-cream px-3 font-semibold text-muted", compact ? "h-9 text-[12px]" : "h-10 text-[13px]")}>
         {dish.availability === "OUT_OF_STOCK" ? "Sold out" : "Unavailable"}
       </span>
     );
@@ -119,14 +119,14 @@ export function AddToCart({
 
   if (line) {
     return (
-      <div className={cx("inline-flex items-center rounded-full border border-terracotta/30 bg-terracotta-soft text-terracotta-deep", compact ? "h-8" : "h-9")}>
-        <button type="button" onClick={() => setQty(dish.id, line.qty - 1)} className="grid h-full w-8 place-items-center rounded-l-full hover:bg-terracotta/10" aria-label={`Remove one ${dish.name}`}>
+      <div className={cx("inline-flex items-center rounded-full border border-terracotta/30 bg-terracotta-soft text-terracotta-deep", compact ? "h-9" : "h-10")}>
+        <button type="button" onClick={() => setQty(dish.id, line.qty - 1)} className="grid h-full w-9 place-items-center rounded-l-full hover:bg-terracotta/10" aria-label={`Remove one ${dish.name}`}>
           <Minus className="size-3.5" />
         </button>
         <span className="min-w-5 text-center text-[13px] font-bold tabular-nums" aria-live="polite">
           {line.qty}
         </span>
-        <button type="button" onClick={() => setQty(dish.id, line.qty + 1)} className="grid h-full w-8 place-items-center rounded-r-full hover:bg-terracotta/10" aria-label={`Add one more ${dish.name}`}>
+        <button type="button" onClick={() => setQty(dish.id, line.qty + 1)} className="grid h-full w-9 place-items-center rounded-r-full hover:bg-terracotta/10" aria-label={`Add one more ${dish.name}`}>
           <Plus className="size-3.5" />
         </button>
       </div>
@@ -138,7 +138,7 @@ export function AddToCart({
       onClick={() => add({ id: dish.id, name: dish.name, price: dish.price, diet: dish.diet, image: dish.image })}
       className={cx(
         "inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-paper font-semibold text-ink transition hover:border-terracotta hover:bg-terracotta hover:text-white",
-        compact ? "h-8 px-3 text-[12px]" : "h-9 px-4 text-[13px]",
+        compact ? "h-9 px-3.5 text-[12px]" : "h-10 px-4 text-[13px]",
       )}
       aria-label={`Add ${dish.name} to order`}
     >

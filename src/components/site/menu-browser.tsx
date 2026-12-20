@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X, ShoppingBag } from "lucide-react";
+import { Search, X, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { AddToCart, useCart } from "./cart";
 import { DietMark, cx } from "@/components/ui";
 import { rupees } from "@/lib/format";
@@ -99,7 +99,7 @@ export function MenuBrowser({ categories, orderingEnabled }: { categories: Cat[]
                 data-slug={c.slug}
                 href={`#${c.slug}`}
                 className={cx(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition",
+                  "inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[13px] font-semibold transition-colors duration-200",
                   active === c.slug ? "bg-terracotta text-white" : "bg-cream/70 text-ink-soft hover:bg-cream",
                 )}
               >
@@ -137,17 +137,22 @@ export function MenuBrowser({ categories, orderingEnabled }: { categories: Cat[]
                 {c.items.map((d) => {
                   const off = d.availability !== "AVAILABLE";
                   return (
-                    <li key={d.id} className={cx("flex gap-4 border-b border-dashed border-line py-4", off && "opacity-60")}>
+                    <li key={d.id} className={cx("group flex gap-4 border-b border-dashed border-line py-4", off && "opacity-60")}>
                       {d.image ? (
-                        <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-cream sm:size-[88px]">
-                          <Image src={d.image.thumbUrl ?? d.image.url} alt={d.image.alt ?? d.name} fill sizes="88px" className={cx("object-cover", off && "grayscale")} />
+                        <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-cream shadow-soft sm:size-[88px]">
+                          <Image src={d.image.thumbUrl ?? d.image.url} alt={d.image.alt ?? d.name} fill sizes="88px" className={cx("object-cover transition duration-500 group-hover:scale-105", off && "grayscale")} />
                         </div>
-                      ) : null}
+                      ) : (
+                        // Keeps every row aligned when a dish has no photo yet
+                        <div aria-hidden className="grid size-20 shrink-0 place-items-center rounded-2xl border border-dashed border-sand bg-cream/60 sm:size-[88px]">
+                          <UtensilsCrossed className="size-6 text-sand" strokeWidth={1.5} />
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start gap-2">
                           <DietMark diet={d.diet} className="mt-1" />
                           <h3 className="flex-1 text-[15.5px] font-bold leading-snug">{d.name}</h3>
-                          <span className="shrink-0 text-[15.5px] font-bold tabular-nums">{rupees(d.price)}</span>
+                          <span className="shrink-0 text-[15.5px] font-bold tabular-nums text-terracotta-deep">{rupees(d.price)}</span>
                         </div>
                         {d.description ? <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{d.description}</p> : null}
                         <div className="mt-2.5 flex flex-wrap items-center gap-2">

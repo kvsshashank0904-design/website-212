@@ -138,7 +138,8 @@ html.lenis, html.lenis body { height: auto; }
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--color-terracotta);
+  /* deep terracotta keeps tiny uppercase labels above 4.5:1 on ivory */
+  color: var(--color-terracotta-deep);
 }
 
 /* Veg / egg indicator (Indian food labelling convention) */
